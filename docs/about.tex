@@ -1,0 +1,184 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+\newcommand{\VP}{\mathrm{VP}}
+\newcommand{\one}{\mathbb{1}}
+\title{Catan as Model Predictive Control\\\large Problem formulation}
+\author{ME C231A / EE C220B, Fall 2026 \\ Ghasemfar, Brooks, Young, Sam, Varun}
+\date{}
+\begin{document}
+\maketitle
+
+A controller plays \emph{Settlers of Catan} by solving a constrained finite-time optimal control problem (CFTOC) every turn. It applies only the first input and solves again next turn, once the dice have landed: receding horizon control (MPC).
+
+\section*{Notation}
+\begin{tabular}{@{}ll@{}}
+\toprule
+$t$ & game time, one step per player turn\\
+$k$ & prediction step, one round (every player takes one turn)\\
+$x(t)$ & measured state; \quad $x_{t+k|t}$ state predicted at $t$ for $k$ rounds ahead\\
+$u_{t+k|t}$ & our input (turn plan) at step $k$, computed at time $t$\\
+$w_{t+k|t}$ & disturbance in round $k$: dice, robber, opponents' inputs\\
+$N,\ N_u$ & prediction horizon and input horizon (rounds)\\
+$\theta$ & board parameters (fixed, not state)\\
+$i;\ j\neq i;\ n_P$ & our player; the opponents; number of players\\
+$g,\ q,\ p,\ J$ & dynamics, stage cost, terminal cost, cost\\
+$\mathcal X,\ \mathcal U(x),\ \mathcal X_f$ & state constraints, input set, terminal set\\
+\bottomrule
+\end{tabular}
+
+\section{Board parameters $\theta$}
+The board is shuffled once per game and never changes, so it parameterizes the dynamics:
+\[
+\theta=(M,\,R,\,m_2,\dots,m_{12},\,\pi),
+\]
+where $M\in\{0,1\}^{19\times54}$ records that hex $h$ touches corner $v$, $R\in\{0,1\}^{5\times19}$ that hex $h$ produces resource $r$, $m_d\in\{0,1\}^{19}$ marks the hexes numbered $d$, and $\pi$ holds the 9 ports.
+
+\section{State $x$}
+\[
+x=(r_1,\dots,r_{n_P},\ b_1,\dots,b_{n_P},\ e_1,\dots,e_{n_P},\ \rho)
+\]
+\begin{tabular}{@{}lll@{}}
+\toprule
+$r_j\in\mathbb R^5_{\ge0}$ & cards in hand & integers in play, decimals in the prediction\\
+$b_j\in\{0,1,2\}^{54}$ & buildings & empty, settlement, city on each corner\\
+$e_j\in\{0,1\}^{72}$ & roads & \\
+$\rho\in\{0,1\}^{19}$ & robber & one-hot\\
+\bottomrule
+\end{tabular}
+
+Victory points are a function of the state: $\VP_j(x)=\mathbf 1^\top b_j+2\,\one[j\text{ holds Longest Road}]$. Size: 543 numbers for 4 players, 281 for 2.
+
+\section{Input $u$}
+One input is our whole turn plan after the roll, $u=(\Delta e,\,\Delta b,\,\tau)$: new roads $\Delta e\in\{0,1\}^{72}$, new settlements or city upgrades $\Delta b\in\{0,1\}^{54}$, and net bank or port trades $\tau\in\mathbb Z^5$. $u=0$ means ``save cards''. With $n(u)=(\#\text{roads},\#\text{settlements},\#\text{cities})$, spending is $C\,n(u)$:
+\[
+C=\begin{bmatrix}1&1&0\\1&1&0\\0&1&0\\0&1&2\\0&0&3\end{bmatrix}
+\begin{matrix}\text{wood}\\\text{brick}\\\text{sheep}\\\text{wheat}\\\text{ore}\end{matrix},
+\qquad\text{columns: road, settlement, city.}
+\]
+
+\section{Disturbance $w$}
+Kept separate from the input. In each round:
+\begin{enumerate}
+\item the dice: sum $d\in\{2,\dots,12\}$, one-hot $\delta\in\{0,1\}^{11}$, $\mathbb P(d)=p_d$, $p=\tfrac1{36}[1\,2\,3\,4\,5\,6\,5\,4\,3\,2\,1]$;
+\item on a 7: discards, the robber move and a random steal;
+\item the opponents' inputs $u^j$, $j\neq i$: a strategic disturbance (Section 8).
+\end{enumerate}
+
+\section{Dynamics $x_{k+1}=g(x_k,u_k,w_k)$}
+\[
+\begin{aligned}
+r_j(k+1)&=r_j(k)+\sum_d\delta_k[d]\,R\,\mathrm{diag}(m_d\odot\neg\rho_k)\,M\,b_j(k)-C\,n(u^j_k)+\tau^j_k,\\
+b_j(k+1)&=b_j(k)+\Delta b^j_k,\qquad e_j(k+1)=e_j(k)+\Delta e^j_k.
+\end{aligned}
+\]
+Income is linear in the buildings $b_j$, but its coefficient depends on the dice and the robber. Written as $x_{k+1}=A(\delta_k,\rho_k)\,x_k+B\,u_k$, the block of $A$ mapping buildings to cards changes every roll: the dynamics are not LTI.
+
+\paragraph{Certainty equivalence.} Replacing $\delta_k$ by its mean $p$ gives each corner its average income, with decimal cards:
+\[
+r_j(k+1)=r_j(k)+R\,\mathrm{diag}(\bar m\odot\neg\rho)\,M\,b_j(k)-C\,n(u^j_k),\qquad \bar m=\sum_d p_d\,m_d .
+\]
+A 7 comes up one roll in six, so a hand above 7 cards loses in expectation
+\[
+r\leftarrow r\Bigl(1-\tfrac16\,\tfrac{\lfloor\mathbf 1^\top r/2\rfloor}{\mathbf 1^\top r}\Bigr)\quad\text{if }\mathbf 1^\top r>7 .
+\]
+
+\section{Constraints}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.8\textwidth}@{}}
+\toprule
+$\mathcal X$ & $r_j\ge0$; bank $\le19$ per resource; $\le5$ settlements, $\le4$ cities, $\le15$ roads per player; no buildings on neighbouring corners; $b,e$ integer\\
+$\mathcal U(x)$ & builds affordable after trades, $r_i-C\,n(u)+\tau\ge0$; new road touches our network; new settlement touches our road; a city replaces our settlement\\
+$\mathcal X_f$ & $\{x:\max_j\VP_j(x)\ge10\}$: the game ends (absorbing)\\
+\bottomrule
+\end{tabular}
+
+\section{Cost}
+We minimize. Catan rewards only where you end up, so $q(x,u)=0$ and $J=p(x_{t+N|t})$. The terminal cost uses a value $V_j(x)$ of the position to player $j$, with two objectives:
+\[
+p_i(x)=-V_i(x)\ \ \text{(just win)},\qquad
+p_i(x)=\max_{j\neq i}V_j(x)-V_i(x)\ \ \text{(win and make others lose)},
+\]
+and three terminal values:
+\[
+\begin{aligned}
+V^{\mathrm{vp}}_j&=\VP_j+100\,\one[\VP_j\ge10],\\
+V^{\mathrm{tail}}_j&=V^{\mathrm{vp}}_j+\alpha\,\mathrm{prod}_j+\beta\,\mathrm{spots}_j-\gamma\,\mathrm{over}_j+\kappa\,\mathrm{hand}_j+\eta\,\mathrm{reach}_j,\\
+V^{\mathrm{LR}}_j&=V^{\mathrm{tail}}_j+\lambda\,\mathrm{LR}_j .
+\end{aligned}
+\]
+\begin{tabular}{@{}llr@{}}
+\toprule
+$\mathrm{prod}_j$ & expected cards per round from $b_j$ & $\alpha=2$\\
+$\mathrm{spots}_j$ & open settlement spots within two roads & $\beta=0.3$\\
+$\mathrm{over}_j$ & cards above 7 (robber risk) & $\gamma=0.2$\\
+$\mathrm{hand}_j$ & useful cards held, capped at what one build needs & $\kappa=0.3$\\
+$\mathrm{reach}_j$ & income of the best reachable spot, halved per road needed & $\eta=1$\\
+$\mathrm{LR}_j$ & Longest Road progress, $2\max(0,1-s_j/3)$, $s_j$ roads short & $\lambda=1$\\
+\bottomrule
+\end{tabular}
+
+A horizon of a few rounds rarely reaches 10 VP, so $V^{\mathrm{tail}}$ ``approximates the tail of the cost'' after the horizon. Six costs to compare:
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $V^{\mathrm{vp}}$ & $V^{\mathrm{tail}}$ & $V^{\mathrm{LR}}$\\
+\midrule
+just win & $J_1$ & $J_3$ & $J_5$\\
+win and make others lose & $J_2$ & $J_4$ & $J_6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The cost chosen at the 3 December meeting is $J_2$.
+
+\section{The CFTOC solved every turn}
+\[
+\begin{aligned}
+J^\star(x(t))=\min_{U_t}\ \ &\mathbb E_w\bigl[p(x_{t+N|t})\bigr]\\
+\text{s.t.}\ \ &x_{t+k+1|t}=g(x_{t+k|t},u_{t+k|t},w_{t+k|t}), && k=0,\dots,N-1\\
+&u_{t+k|t}\in\mathcal U(x_{t+k|t}), && k=0,\dots,N_u-1\\
+&u_{t+k|t}=\mu(x_{t+k|t}), && k=N_u,\dots,N-1\\
+&x_{t+k|t}\in\mathcal X,\quad x_{t|t}=x(t),
+\end{aligned}
+\]
+with $U_t=[u_{t|t},\dots,u_{t+N_u-1|t}]$, and reaching $\mathcal X_f$ ends the prediction early. Beyond the input horizon $N_u$ a simple tail policy $\mu$ (our lowest one-step cost input) is applied.
+
+\paragraph{Opponents.} \emph{max$^n$}: each opponent picks its own lowest-cost input one step ahead, $u^j=\arg\min_{u\in\mathcal U(x)}p_j(g(x,u))$. \emph{Robust (minimax)}: each opponent picks the input that raises our cost most, $u^j=\arg\max_u p_i(g(x,u))$. With two players and the gap objective the game is zero-sum and the two coincide.
+
+\paragraph{Expectation over the dice.} Exact over all 11 sums ($N\le1$ only, the tree grows as $11^{Nn_P}$); the average over $K=8$ sampled dice sequences, shared by every candidate input (common random numbers); or certainty equivalence, $w=\mathbb E[w]$.
+
+\paragraph{Backward recursion.} On the tree this is dynamic programming:
+\[
+J^\star_k(x)=\min_{u\in\mathcal U(x)}\ \mathbb E_w\bigl[J^\star_{k+1}(g(x,u,w))\bigr],\qquad J^\star_N(x)=p(x).
+\]
+
+\section{Receding horizon}
+\begin{enumerate}
+\item Measure $x(t)$ after the roll.
+\item Obtain $U^\star_t(x(t))$ by solving the CFTOC.
+\item Apply only $u^\star_{t|t}$: our trades and builds this turn.
+\item Wait for the next turn (dice and opponents act); go to 1.
+\end{enumerate}
+The law $u(t)=f(x(t))=u^\star_{t|t}$ is feedback: it is re-solved from every new measured state.
+
+\section{Approximations}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.3\textwidth}>{\raggedright\arraybackslash}p{0.3\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}@{}}
+\toprule
+Exact problem & What we solve & Why\\
+\midrule
+all of $\mathcal U(x)$ & best $M=8$ plans by one-step cost & tree size $M^N$\\
+optimize all $N$ inputs & $N_u=2$, then $\mu$ & input horizon: long prediction, few decision variables\\
+$\mathbb E$ over all dice & 8 samples or certainty equivalence & $11^{Nn_P}$ outcomes\\
+true cost-to-go & terminal value $p$ & a game lasts about 20 rounds\\
+\bottomrule
+\end{tabular}
+
+\section{The opening}
+Each player places two settlements and two roads in a snake draft. The controller plans its picks with the same cost, weighting production by $\alpha=8$, trying its 12 best-looking spots against every rival's best reply two picks deep (max$^n$) and filling the rest greedily. A random opening is also available.
+
+\section{Rules}
+4 players by default (2 supported); 10 VP; standard 19-hex board shuffled per seed (no adjacent 6/8), 9 ports; robber with discards on a 7; Longest Road; no development cards (no Largest Army); bank and port trades; player trades optional (both sides must lower their own cost).
+
+\end{document}

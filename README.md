@@ -6,6 +6,8 @@ A receding-horizon controller plays *Settlers of Catan*: at every turn it solves
 
 Live demo: https://www.danielghasemfar.com/applets/catan_mpc.html
 
+**Problem formulation:** [ABOUT.md](ABOUT.md) defines the state, input, disturbance, dynamics, constraints, cost and the CFTOC in ME C231A notation (printable: [docs/about.pdf](docs/about.pdf), LaTeX source [docs/about.tex](docs/about.tex)).
+
 ## Folders
 
 | Folder | What it holds |

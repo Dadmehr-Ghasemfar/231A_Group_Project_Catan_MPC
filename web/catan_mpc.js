@@ -288,12 +288,13 @@ const CatanEngine = (function () {
   const PHASE_OVER = 2;
   const MAX_TURNS_DEFAULT = 400;
   const DISCARD_LIMIT = 7;
-  function newState(board, numPlayers, vpTarget) {
-    const s = { board: board, nP: numPlayers, vpTarget: vpTarget, phase: PHASE_SETUP, setupStep: 0, setupNeedsRoad: false, lastSetupVertex: -1, cur: 0, turn: 0, rolled: false, robber: board.desertHex, vOwner: new Int8Array(GEO.numVerts).fill(-1), vLevel: new Int8Array(GEO.numVerts), eOwner: new Int8Array(GEO.numEdges).fill(-1), hand: new Float64Array(numPlayers * NUM_RES), bank: new Float64Array(NUM_RES).fill(BANK_START), roadsLeft: new Int8Array(numPlayers).fill(PIECE_LIMITS.road), settLeft: new Int8Array(numPlayers).fill(PIECE_LIMITS.settlement), cityLeft: new Int8Array(numPlayers).fill(PIECE_LIMITS.city), roadLen: new Int8Array(numPlayers), lrHolder: -1, winner: -1, lastRoll: 0, tradesThisTurn: 0 };
+  function newState(board, numPlayers, vpTarget, firstPlayer) {
+    const first = firstPlayer || 0;
+    const s = { board: board, nP: numPlayers, vpTarget: vpTarget, first: first, phase: PHASE_SETUP, setupStep: 0, setupNeedsRoad: false, lastSetupVertex: -1, cur: first, turn: 0, rolled: false, robber: board.desertHex, vOwner: new Int8Array(GEO.numVerts).fill(-1), vLevel: new Int8Array(GEO.numVerts), eOwner: new Int8Array(GEO.numEdges).fill(-1), hand: new Float64Array(numPlayers * NUM_RES), bank: new Float64Array(NUM_RES).fill(BANK_START), roadsLeft: new Int8Array(numPlayers).fill(PIECE_LIMITS.road), settLeft: new Int8Array(numPlayers).fill(PIECE_LIMITS.settlement), cityLeft: new Int8Array(numPlayers).fill(PIECE_LIMITS.city), roadLen: new Int8Array(numPlayers), lrHolder: -1, winner: -1, lastRoll: 0, tradesThisTurn: 0 };
     return s;
   }
   function cloneState(s) {
-    return { board: s.board, nP: s.nP, vpTarget: s.vpTarget, phase: s.phase, setupStep: s.setupStep, setupNeedsRoad: s.setupNeedsRoad, lastSetupVertex: s.lastSetupVertex, cur: s.cur, turn: s.turn, rolled: s.rolled, robber: s.robber, vOwner: s.vOwner.slice(), vLevel: s.vLevel.slice(), eOwner: s.eOwner.slice(), hand: s.hand.slice(), bank: s.bank.slice(), roadsLeft: s.roadsLeft.slice(), settLeft: s.settLeft.slice(), cityLeft: s.cityLeft.slice(), roadLen: s.roadLen.slice(), lrHolder: s.lrHolder, winner: s.winner, lastRoll: s.lastRoll, tradesThisTurn: s.tradesThisTurn };
+    return { board: s.board, nP: s.nP, vpTarget: s.vpTarget, first: s.first, phase: s.phase, setupStep: s.setupStep, setupNeedsRoad: s.setupNeedsRoad, lastSetupVertex: s.lastSetupVertex, cur: s.cur, turn: s.turn, rolled: s.rolled, robber: s.robber, vOwner: s.vOwner.slice(), vLevel: s.vLevel.slice(), eOwner: s.eOwner.slice(), hand: s.hand.slice(), bank: s.bank.slice(), roadsLeft: s.roadsLeft.slice(), settLeft: s.settLeft.slice(), cityLeft: s.cityLeft.slice(), roadLen: s.roadLen.slice(), lrHolder: s.lrHolder, winner: s.winner, lastRoll: s.lastRoll, tradesThisTurn: s.tradesThisTurn };
   }
   function stateKey(s) {
     let key = s.cur + "|" + s.robber + "|" + s.phase + "|" + s.lrHolder + "|";
@@ -324,13 +325,14 @@ const CatanEngine = (function () {
   function handOf(s, p) {
     return Array.from(s.hand.subarray(p * NUM_RES, p * NUM_RES + NUM_RES));
   }
-  function setupOrder(numPlayers) {
+  function setupOrder(numPlayers, first) {
+    const f = first || 0;
     const order = [];
-    for (let p = 0; p < numPlayers; p++) {
-      order.push(p);
+    for (let k = 0; k < numPlayers; k++) {
+      order.push((f + k) % numPlayers);
     }
-    for (let p = numPlayers - 1; p >= 0; p--) {
-      order.push(p);
+    for (let k = numPlayers - 1; k >= 0; k--) {
+      order.push((f + k) % numPlayers);
     }
     return order;
   }
@@ -571,10 +573,10 @@ const CatanEngine = (function () {
     s.setupNeedsRoad = false;
     recomputeRoads(s, [p]);
     s.setupStep += 1;
-    const order = setupOrder(s.nP);
+    const order = setupOrder(s.nP, s.first);
     if (s.setupStep >= order.length) {
       s.phase = PHASE_MAIN;
-      s.cur = 0;
+      s.cur = s.first;
       s.rolled = false;
       s.turn = 0;
       recomputeRoads(s, allPlayers(s));
@@ -2777,7 +2779,7 @@ const CatanEngine = (function () {
   function createGame(config) {
     const seed = config.seed >>> 0;
     const board = makeBoard(config.layout || "random", mulberry32(hashInts(seed, 0)));
-    const state = newState(board, config.nP || 4, config.vpTarget || 10);
+    const state = newState(board, config.nP || 4, config.vpTarget || 10, config.firstPlayer || 0);
     return { seed: seed, state: state, diceRng: mulberry32(hashInts(seed, 1)), stealRng: mulberry32(hashInts(seed, 2)), policies: config.policies, trading: config.trading !== false, maxTurns: config.maxTurns || MAX_TURNS_DEFAULT, check: config.checkInvariants !== false, record: config.record === true, log: [], tradeLog: [], decisions: [], timeline: [], rolls: [], tradesExecuted: 0, offersAsked: 0, offersAccepted: 0, refusalsOfLeader: 0 };
   }
   function logEvent(game, text, extra) {
@@ -3152,12 +3154,14 @@ let catanIsThinking = false;
 let catanThinkingFrame = 0;
 let catanPanelHoverRegions = [];
 let catanBlueOpeningPicks = [];
+let catanFirstPlayer = 0;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   document.getElementById("catanStepTurnButton").addEventListener("click", catanHandleStepTurnButton);
   document.getElementById("catanPlayPauseButton").addEventListener("click", catanHandlePlayPauseButton);
   document.getElementById("catanNewBoardButton").addEventListener("click", catanHandleNewBoardButton);
+  document.getElementById("catanSaveLogButton").addEventListener("click", catanSaveLog);
   document.getElementById("catanHorizonSelect").addEventListener("change", catanStartNewGame);
   document.getElementById("catanOpponentSelect").addEventListener("change", catanStartNewGame);
   document.getElementById("catanTradingToggle").addEventListener("change", catanStartNewGame);
@@ -3208,12 +3212,47 @@ function catanStartNewGame() {
       catanPlayerDescriptions.push("Scripted: city, else settlement, else road. Opening: the spot with the most pips");
     }
   }
-  catanCurrentGame = CatanEngine.createGame({ seed: gameSeed, nP: 4, vpTarget: 10, policies: allPolicies, trading: tradingIsOn, record: true });
+  catanFirstPlayer = CatanEngine.hashInts(gameSeed, 9) % 4;
+  catanCurrentGame = CatanEngine.createGame({ seed: gameSeed, nP: 4, vpTarget: 10, policies: allPolicies, trading: tradingIsOn, record: true, firstPlayer: catanFirstPlayer });
   catanBlueOpeningPicks = [];
   catanIsAutoPlaying = false;
   document.getElementById("catanPlayPauseButton").textContent = "Play";
   catanLastStepDurationMillis = 0;
   catanIsThinking = false;
+}
+
+function catanCsvField(fieldValue) {
+  const fieldText = String(fieldValue);
+  return "\"" + fieldText.replace(/"/g, "\"\"") + "\"";
+}
+
+function catanSaveLog() {
+  const gameState = catanCurrentGame.state;
+  const horizonText = document.getElementById("catanHorizonSelect").value;
+  const opponentText = document.getElementById("catanOpponentSelect").value;
+  const tradingText = document.getElementById("catanTradingToggle").checked ? "on" : "off";
+  const csvLines = [];
+  csvLines.push(["kind", "turn", "player", "text", "expected_W", "positions_searched", "milliseconds"].join(","));
+  csvLines.push(["settings", "", "", catanCsvField("seed " + catanCurrentGame.seed + "; Blue lookahead " + horizonText + "; opponents " + opponentText + "; trading " + tradingText + "; first player " + catanPlayerNames[catanFirstPlayer]), "", "", ""].join(","));
+  for (const logEntry of catanCurrentGame.log) {
+    csvLines.push(["event", logEntry.turn, catanPlayerNames[logEntry.player], catanCsvField(catanReadableText(logEntry.text)), "", "", ""].join(","));
+  }
+  for (const decision of catanCurrentGame.decisions) {
+    const planText = CatanEngine.planLabel(gameState.board, { actions: decision.actions });
+    csvLines.push(["decision", decision.turn, catanPlayerNames[decision.player], catanCsvField(catanReadableText(planText)), decision.info.value.toFixed(3), decision.info.nodes, decision.info.timeMs].join(","));
+  }
+  const finalPoints = [];
+  for (let playerIndex = 0; playerIndex < gameState.nP; playerIndex++) {
+    finalPoints.push(catanPlayerNames[playerIndex] + " " + CatanEngine.victoryPoints(gameState, playerIndex) + " VP");
+  }
+  const winnerText = gameState.phase === CatanEngine.PHASE_OVER && gameState.winner >= 0 ? catanPlayerNames[gameState.winner] + " won" : "game not finished";
+  csvLines.push(["result", gameState.turn, "", catanCsvField(winnerText + "; " + finalPoints.join(", ")), "", "", ""].join(","));
+  const csvBlob = new Blob([csvLines.join("\n")], { type: "text/csv" });
+  const downloadLink = document.createElement("a");
+  downloadLink.href = URL.createObjectURL(csvBlob);
+  downloadLink.download = "catan_mpc_seed" + catanCurrentGame.seed + "_turn" + gameState.turn + ".csv";
+  downloadLink.click();
+  URL.revokeObjectURL(downloadLink.href);
 }
 
 function catanStepOneTurn() {
@@ -3414,8 +3453,9 @@ function draw() {
   }
   text(headerText, panelLeft, cursorY);
   const headerHoverLines = ["Recent events"];
+  headerHoverLines.push("First player: " + catanPlayerNames[catanFirstPlayer] + " (set by the seed).");
   if (gameIsInOpening) {
-    headerHoverLines.push("Opening: each player places a settlement and a road, Blue to Gray, then Gray back to Blue.");
+    headerHoverLines.push("Opening: each player places a settlement and a road in turn order, then again in reverse order.");
     headerHoverLines.push("Second settlement: pays 1 card from each hex it touches.");
   }
   const recentEvents = catanCurrentGame.log.slice(-7).reverse();
