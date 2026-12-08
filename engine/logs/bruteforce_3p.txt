@@ -1,0 +1,20 @@
+  20 states, 205 s
+  40 states, 739 s
+  60 states, 1521 s
+  80 states, 2128 s
+  100 states, 2267 s
+  120 states, 2640 s
+  140 states, 2886 s
+  160 states, 3804 s
+  180 states, 4112 s
+  200 states, 4308 s
+{
+  "states": 200,
+  "players": 3,
+  "N": 1,
+  "meanPlansPerState": 5.475,
+  "exactMatches": 200,
+  "maxValueDifference": 1.4210854715202004e-14,
+  "truncatedAgreement": 0.98,
+  "meanValueLostToTruncation": 0.009887719330701936
+}

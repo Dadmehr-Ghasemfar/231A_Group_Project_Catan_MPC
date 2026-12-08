@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catan as Model Predictive Control</title>
+<style>
+:root {
+  --ink: #15181D; --muted: #4A525D; --line: #DDE1E6; --bg: #F3F4F6; --card: #FFFFFF;
+  --blue: #2456C9; --orange: #C4601D; --ok: #2E5A1E; --okbg: #E3EEDC; --warn: #8A3A10; --warnbg: #FBE6DA;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { background: var(--ink); color: #fff; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+header .brand { font-weight: 700; font-size: 16px; }
+header .brand small { display: block; font-weight: 400; color: #B7BEC8; font-size: 12px; }
+nav { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 480px; }
+nav button { background: transparent; color: #DDE2E8; border: 0; padding: 8px 12px; border-radius: 6px; font: inherit; cursor: pointer; }
+nav button.active { background: #fff; color: var(--ink); font-weight: 600; }
+.seedbox { display: flex; gap: 6px; align-items: center; }
+.seedbox input { width: 80px; padding: 7px; border-radius: 6px; border: 1px solid #3A414B; background: #22272E; color: #fff; font-family: var(--mono); }
+button { font: inherit; cursor: pointer; }
+.btn { padding: 8px 13px; border-radius: 7px; border: 1px solid #C9CFD6; background: #fff; color: var(--ink); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.btn:disabled, .btn.primary:disabled, .btn.dark:disabled { color: #9AA3AE; cursor: not-allowed; background: #F5F6F8; border-color: #DDE1E6; font-weight: 400; }
+.btn.ghost { background: transparent; color: #fff; border-color: #5A626D; }
+.btn.on { border-color: var(--blue); color: var(--blue); font-weight: 600; }
+main { max-width: 1400px; margin: 0 auto; padding: 16px 20px 40px; }
+.tab { display: none; }
+.tab.active { display: block; }
+.cols { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.col-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.col-side { flex: 1 1 320px; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card h3 { margin: 0 0 8px; font-size: 14px; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.mono { font-family: var(--mono); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.status { min-height: 22px; font-size: 13.5px; }
+.status.bad { color: var(--warn); }
+svg.board { width: 100%; max-width: 640px; display: block; margin: 0 auto; user-select: none; }
+.player { display: grid; grid-template-columns: 6px 1fr auto; gap: 10px; padding: 8px; border-radius: 8px; background: #F7F8FA; }
+.player.active { outline: 2px solid var(--ink); }
+.player .bar { border-radius: 3px; }
+.player .vp { font-family: var(--mono); font-size: 20px; font-weight: 600; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.chip { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radius: 4px; color: #15181D; }
+.log { max-height: 220px; overflow-y: auto; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+.panel { border: 1px solid #B9CBF0; background: #F5F8FE; border-radius: 10px; padding: 12px 14px; }
+.panel[hidden] { display: none; }
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 6px 8px; border-bottom: 1px solid #EEF0F3; font-size: 13px; vertical-align: top; }
+tr.chosen td { background: #EAF0FC; }
+.badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge.ok { background: var(--okbg); color: var(--ok); }
+.badge.no { background: var(--warnbg); color: var(--warn); }
+.badge.skip { background: #EEF0F3; color: var(--muted); }
+.why { font-size: 16px; line-height: 1.5; }
+.scroll { overflow-x: auto; }
+#drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; max-width: 100%; background: #fff; border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,0.08); padding: 16px; overflow-y: auto; z-index: 10; }
+#drawer[hidden] { display: none; }
+.field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.field select, .field input { padding: 7px; border-radius: 6px; border: 1px solid #C9CFD6; font: inherit; }
+.counter { display: inline-flex; align-items: center; gap: 4px; margin: 2px 8px 2px 0; }
+.counter button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid #C9CFD6; background: #fff; }
+.progress { height: 8px; background: #EEF0F3; border-radius: 4px; overflow: hidden; }
+.progress div { height: 8px; background: var(--blue); width: 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; background: currentColor; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Catan as Model Predictive Control<small>ME C231A / EE C220B</small></div>
+  <nav id="tabs" aria-label="Tabs">
+    <button data-tab="play" class="active">Play</button>
+    <button data-tab="watch">Watch</button>
+    <button data-tab="mpc">Inside the MPC</button>
+    <button data-tab="trades">Trades</button>
+    <button data-tab="placement">Placement</button>
+    <button data-tab="experiments">Experiments</button>
+  </nav>
+  <div class="seedbox">
+    <label for="seed" class="small" style="color:#B7BEC8">Seed</label>
+    <input id="seed" value="1">
+    <button class="btn primary" id="newBoard">New board</button>
+    <button class="btn ghost" id="replaySeed">Replay seed</button>
+    <button class="btn ghost" id="openSettings">Settings</button>
+  </div>
+</header>
+
+<aside id="drawer" hidden aria-label="Settings">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><strong>Settings</strong><button class="btn" id="closeSettings">Close</button></div>
+  <div class="field"><label for="setPlayers">Players</label><select id="setPlayers"><option value="4">4</option><option value="3">3</option></select></div>
+  <div class="field"><label for="setVp">VP target</label><input id="setVp" type="number" min="3" max="15" value="10"></div>
+  <div class="field"><label for="setLayout">Board</label><select id="setLayout"><option value="random">Random (from seed)</option><option value="beginner">Fixed beginner layout</option></select></div>
+  <div id="seatFields"></div>
+  <div class="field"><label for="setN">Horizon N (rounds)</label><select id="setN"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option></select></div>
+  <div class="field"><label for="setDice">Dice model</label><select id="setDice"><option value="scenario">Scenario (sampled dice, K)</option><option value="nominal">Nominal (expected income)</option><option value="exact">Exact chance nodes (N &le; 1)</option></select></div>
+  <div class="field"><label for="setK">Scenarios K</label><input id="setK" type="number" min="1" max="128" value="16"></div>
+  <div class="field"><label for="setOpp">Opponent model</label><select id="setOpp"><option value="maxn">max^n (rational opponents)</option><option value="paranoid">Paranoid (robust min-max)</option></select></div>
+  <div class="field"><label for="setEval">Terminal cost</label><select id="setEval"><option value="full">V_f + cost-to-go extensions (default)</option><option value="spec">V_f exactly as specified</option><option value="vp">VP only</option></select></div>
+  <div class="field"><label for="setTrading">Player trading</label><select id="setTrading"><option value="on">On</option><option value="off">Off</option></select></div>
+  <div class="field"><label for="setPlacement">AI placement</label><select id="setPlacement"><option value="mpc">MPC draft (max^n)</option><option value="pips">Pip count</option></select></div>
+  <div class="field"><label for="setBudget">Time budget per AI move (s)</label><input id="setBudget" type="number" min="0.2" max="30" step="0.1" value="2"></div>
+  <p class="small muted">MPC players deepen N = 0, 1, ... up to the horizon within the time budget and report the N they reached. Applying starts new games.</p>
+  <button class="btn primary" id="applySettings">Apply and start new games</button>
+</aside>
+
+<main>
+<section class="tab active" id="tab-play">
+  <div class="cols">
+    <div class="col-main">
+      <div class="card">
+        <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span id="playHeadline"></span><span class="muted" id="playHint"></span></div>
+        <svg class="board" id="playBoard" viewBox="-300 -280 600 560" role="img" aria-label="Game board"></svg>
+      </div>
+      <div class="status" id="playStatus" role="status"></div>
+      <div class="card row" id="playActions">
+        <button class="btn primary" id="actRoll">Roll</button>
+        <button class="btn" id="actRoad">Road</button>
+        <button class="btn" id="actSettlement">Settlement</button>
+        <button class="btn" id="actCity">City</button>
+        <button class="btn" id="actBank">Bank trade</button>
+        <button class="btn" id="actOffer">Offer trade</button>
+        <button class="btn dark" id="actEnd" style="margin-left:auto">End turn</button>
+      </div>
+      <div class="panel" id="panelBank" hidden>
+        <div class="row"><strong>Bank / port trade</strong><span class="muted small" id="bankRates"></span></div>
+        <div class="row" style="margin-top:8px">Give <select id="bankGive"></select> for 1 <select id="bankGet"></select>
+          <button class="btn primary" id="bankDo">Trade</button><button class="btn" data-close="panelBank">Cancel</button></div>
+      </div>
+      <div class="panel" id="panelOffer" hidden>
+        <div class="row"><strong>Offer a trade</strong> to <select id="offerTo"></select></div>
+        <div style="margin-top:8px" class="small">You give (1-2 cards): <span id="offerGive"></span></div>
+        <div class="small">You get (1-2 cards): <span id="offerGet"></span></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="offerDo">Propose</button><button class="btn" data-close="panelOffer">Cancel</button><span class="small" id="offerResult"></span></div>
+      </div>
+      <div class="panel" id="panelDiscard" hidden>
+        <div><strong>Discard <span id="discardCount"></span> cards</strong> <span class="muted small">(you hold more than 7 on a 7)</span></div>
+        <div style="margin-top:6px" id="discardPick"></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="discardDo">Discard</button></div>
+      </div>
+      <div class="panel" id="panelIncoming" hidden>
+        <div id="incomingText"></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="incomingYes">Accept</button><button class="btn" id="incomingNo">Decline</button></div>
+      </div>
+      <div class="panel" id="panelVictim" hidden>
+        <div><strong>Steal from</strong></div>
+        <div class="row" style="margin-top:6px" id="victimButtons"></div>
+      </div>
+    </div>
+    <div class="col-side">
+      <div class="card"><h3>Players</h3><div id="playPlayers" style="display:flex;flex-direction:column;gap:6px"></div></div>
+      <div class="card"><h3>Log</h3><div class="log" id="playLog"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="tab-watch">
+  <div class="cols">
+    <div class="col-main">
+      <div class="card">
+        <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span id="watchHeadline"></span><span class="muted" id="watchHint"></span></div>
+        <svg class="board" id="watchBoard" viewBox="-300 -280 600 560" role="img" aria-label="Game board"></svg>
+      </div>
+      <div class="card row">
+        <button class="btn" id="watchStep">Step one turn</button>
+        <button class="btn primary" id="watchPlay">Play</button>
+        <label for="watchSpeed" class="small" style="margin-left:8px">Speed</label>
+        <input id="watchSpeed" type="range" min="0" max="10" value="6" style="width:150px">
+        <span class="small muted" id="watchInv"></span>
+      </div>
+    </div>
+    <div class="col-side">
+      <div class="card"><h3>Players</h3><div id="watchPlayers" style="display:flex;flex-direction:column;gap:6px"></div></div>
+      <div class="card"><h3>Log</h3><div class="log" id="watchLog"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="tab-mpc">
+  <div class="row" style="margin-bottom:12px">
+    <label for="mpcGame" class="small"><strong>Game</strong></label>
+    <select id="mpcGame"><option value="watch">Watch</option><option value="play">Play</option></select>
+    <label for="mpcDecision" class="small"><strong>Decision</strong></label>
+    <select id="mpcDecision" style="min-width:260px"></select>
+    <button class="btn" id="mpcRerun">Re-run solver on this state</button>
+    <span class="small" id="mpcRerunResult"></span>
+  </div>
+  <div id="mpcEmpty" class="card muted">No MPC decisions yet. Watch or play a few turns with an MPC player.</div>
+  <div id="mpcBody" hidden>
+    <div class="card" style="border-color:#B9CBF0;background:#F5F8FE;margin-bottom:12px">
+      <div class="why" id="mpcWhy"></div>
+      <div class="small muted" id="mpcMeta" style="margin-top:6px"></div>
+    </div>
+    <div class="cols">
+      <div class="col-main">
+        <div class="card"><h3>Candidate plans (first input u<sub>0</sub>), ranked by backed-up value</h3>
+          <div class="scroll"><table id="mpcTable"></table></div>
+          <div class="small muted" style="margin-top:6px">E[W] is the expected relative value W<sub>i</sub> = V<sub>f</sub>(i) &minus; max<sub>j&ne;i</sub> V<sub>f</sub>(j) at the end of the horizon. Columns show the terms of W<sub>i</sub> at the horizon.</div>
+        </div>
+      </div>
+      <div class="col-side" style="max-width:480px">
+        <div class="card"><h3>Open-loop prediction vs closed-loop outcome</h3>
+          <svg id="mpcChart" viewBox="0 0 360 230" width="100%" role="img" aria-label="Predicted versus actual VP"></svg>
+          <div class="legend"><span style="color:#5A626D">actual VP (solid)</span><span style="color:#9AA3AE">predicted at this decision (dashed)</span></div>
+        </div>
+        <div class="card"><h3>Line of play the search expects</h3><div id="mpcPV" class="small" style="display:flex;flex-direction:column;gap:4px"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="tab-trades">
+  <div class="row" style="margin-bottom:12px">
+    <label for="tradeGame" class="small"><strong>Game</strong></label>
+    <select id="tradeGame"><option value="watch">Watch</option><option value="play">Play</option></select>
+    <label for="tradeRound" class="small"><strong>Trade round</strong></label>
+    <select id="tradeRound" style="min-width:240px"></select>
+    <label class="small"><input type="checkbox" id="tradeShowAll"> show screened-out offers</label>
+  </div>
+  <div class="card" style="margin-bottom:12px"><div class="small" id="tradeRule">A trade executes only if &Delta;V<sub>proposer</sub> &gt; &epsilon; and &Delta;V<sub>responder</sub> &gt; &epsilon; (&epsilon; = 0.01), each from that player's own MPC at its own horizon. The proposer screens every offer with a cheap one-round check, prices the best three with its full MPC, and asks responders best-first.</div><div class="small muted" id="tradeSummary" style="margin-top:6px"></div></div>
+  <div class="card scroll"><table id="tradeTable"></table></div>
+</section>
+
+<section class="tab" id="tab-placement">
+  <div class="cols">
+    <div class="col-main">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <strong>Vertex score heatmap</strong>
+          <div class="row">
+            <button class="btn on" id="heatScore">v(s) score</button>
+            <button class="btn" id="heatPips">Pip count</button>
+            <button class="btn primary" id="runDraft">Run both drafts</button>
+          </div>
+        </div>
+        <svg class="board" id="placeBoard" viewBox="-300 -280 600 560" role="img" aria-label="Placement heatmap"></svg>
+        <div class="small muted">Darker = higher. Rings mark the MPC draft picks (number = pick order); squares mark the pip-count draft.</div>
+      </div>
+    </div>
+    <div class="col-side" style="max-width:520px;flex-basis:420px">
+      <div class="card small">
+        <div class="mono">v(s) = &Sigma; P(number)&middot;w(resource) + diversity + pair bonus + port value</div>
+        <div class="muted" style="margin-top:4px">MPC draft: each pick is a max<sup>n</sup> search over the top 12 vertices, every player maximizing its own W at the end of setup; deeper picks are filled greedily.</div>
+      </div>
+      <div class="card"><h3>Draft</h3><div class="scroll"><table id="draftTable"></table></div><div class="small muted" id="draftMeta"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="tab-experiments">
+  <div class="cols">
+    <div class="col-main">
+      <div class="card">
+        <h3>How much does lookahead buy? Win rate vs horizon N</h3>
+        <div class="small muted" id="expHeadlineNote"></div>
+        <svg id="expChart" viewBox="0 0 640 300" width="100%" role="img" aria-label="Win rate versus horizon"></svg>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><label for="expPick"><strong>Experiment</strong></label><select id="expPick"></select></div>
+        <div class="small muted" id="expConcept"></div>
+        <div class="scroll"><table id="expTable"></table></div>
+      </div>
+    </div>
+    <div class="col-side">
+      <div class="card">
+        <h3>Run a small sweep in this page</h3>
+        <div class="small muted" style="margin-bottom:8px">One MPC vs three baselines, N = 0 to max N, seat rotation, in a background Web Worker.</div>
+        <div class="row"><label for="sweepGames" class="small">Games per N</label><input id="sweepGames" type="number" value="16" min="4" step="4" style="width:70px;padding:6px">
+          <label for="sweepMaxN" class="small">Max N</label><select id="sweepMaxN"><option>0</option><option selected>1</option><option>2</option></select></div>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="sweepStart">Start</button><button class="btn" id="sweepStop">Stop</button></div>
+        <div class="progress" style="margin-top:10px"><div id="sweepBar"></div></div>
+        <div class="small mono" id="sweepStatus" style="margin-top:6px"></div>
+        <table id="sweepTable" style="margin-top:8px"></table>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script id="core-source">
+/*CORE*/
+</script>
+<script>
+const RESULTS = /*RESULTS*/;
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

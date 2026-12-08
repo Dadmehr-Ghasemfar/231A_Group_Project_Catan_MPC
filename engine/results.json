@@ -1,0 +1,972 @@
+{
+ "meta": {
+  "generated": "2026-12-01T21:21:12.979Z",
+  "node": "v22.23.5",
+  "cores": 2,
+  "reportedSeeds": "game seeds 100000 and up (tuning used seeds 1000-3999)",
+  "pairing": "every configuration in an experiment uses the same seeds; each seed is played 4 times with the tested policy rotated through seats 1-4",
+  "defaults": {
+   "evaluator": {
+    "alpha": 2,
+    "beta": 0.3,
+    "gamma": 0.2,
+    "kappa": 0.3,
+    "eta": 1,
+    "winBonus": 100,
+    "terminal": "full"
+   },
+   "solver": {
+    "M": 8,
+    "oppM": 6,
+    "innerDepth": 0,
+    "epsilon": 0.01
+   }
+  },
+  "scale": 1
+ },
+ "experiments": {
+  "E2a": {
+   "title": "Horizon sweep: one MPC (scenario dice, K=16, max^n) vs three baseline players",
+   "concept": "CFTOC + receding horizon; horizon vs compute (headline)",
+   "rows": [
+    {
+     "id": "N0",
+     "label": "MPC N=0 (greedy)",
+     "games": 400,
+     "seconds": 8.52,
+     "wins": 126,
+     "winRate": 0.315,
+     "ci": [
+      0.27142015327845737,
+      0.36209952374342447
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 82.97619047619048,
+     "meanVP": 6.9825,
+     "meanVPci": [
+      6.732485406390859,
+      7.232514593609141
+     ],
+     "msPerMove": 0.7499707362753131,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 3.7217605056771625,
+     "seatWinRates": [
+      0.34,
+      0.3,
+      0.29,
+      0.33
+     ]
+    },
+    {
+     "id": "N1",
+     "label": "MPC N=1",
+     "games": 400,
+     "seconds": 918.921,
+     "wins": 140,
+     "winRate": 0.35,
+     "ci": [
+      0.304884853065619,
+      0.39796893911428516
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 83.27857142857142,
+     "meanVP": 7.395,
+     "meanVPci": [
+      7.158506408231917,
+      7.631493591768082
+     ],
+     "msPerMove": 212.0613339552239,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 571.8457322761194,
+     "seatWinRates": [
+      0.38,
+      0.3,
+      0.31,
+      0.41
+     ],
+     "predictionError": {
+      "1": {
+       "meanAbsError": 0.40008867416829746,
+       "ci": [
+        0.3895034059955391,
+        0.4106739423410558
+       ],
+       "samples": 8176
+      }
+     }
+    },
+    {
+     "id": "N2",
+     "label": "MPC N=2",
+     "games": 120,
+     "seconds": 1371.628,
+     "wins": 39,
+     "winRate": 0.325,
+     "ci": [
+      0.24775726408835433,
+      0.41309983078122114
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 80.84615384615384,
+     "meanVP": 7.258333333333334,
+     "meanVPci": [
+      6.8278077615331725,
+      7.688858905133495
+     ],
+     "msPerMove": 1071.2919278996865,
+     "meanEffectiveN": 2,
+     "nodesPerMove": 2944.353448275862,
+     "seatWinRates": [
+      0.4,
+      0.3,
+      0.2,
+      0.4
+     ],
+     "predictionError": {
+      "1": {
+       "meanAbsError": 0.4139340049342105,
+       "ci": [
+        0.3932935661366147,
+        0.4345744437318063
+       ],
+       "samples": 2432
+      },
+      "2": {
+       "meanAbsError": 0.5843425605536332,
+       "ci": [
+        0.5612542498680992,
+        0.6074308712391672
+       ],
+       "samples": 2312
+      }
+     }
+    },
+    {
+     "id": "N3",
+     "label": "MPC N=3",
+     "games": 32,
+     "seconds": 1315.797,
+     "wins": 12,
+     "winRate": 0.375,
+     "ci": [
+      0.2293366846595921,
+      0.5474589941047487
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 83.41666666666667,
+     "meanVP": 7.03125,
+     "meanVPci": [
+      6.069259482350066,
+      7.993240517649934
+     ],
+     "msPerMove": 4018.2887864823347,
+     "meanEffectiveN": 3,
+     "nodesPerMove": 12513.975422427035,
+     "seatWinRates": [
+      0.375,
+      0.125,
+      0.5,
+      0.5
+     ],
+     "predictionError": {
+      "1": {
+       "meanAbsError": 0.3780290791599354,
+       "ci": [
+        0.3403557426249889,
+        0.41570241569488187
+       ],
+       "samples": 619
+      },
+      "2": {
+       "meanAbsError": 0.5434412265758092,
+       "ci": [
+        0.5007954600121148,
+        0.5860869931395035
+       ],
+       "samples": 587
+      },
+      "3": {
+       "meanAbsError": 0.6603603603603604,
+       "ci": [
+        0.6124628458506202,
+        0.7082578748701006
+       ],
+       "samples": 555
+      }
+     }
+    }
+   ]
+  },
+  "E1": {
+   "title": "Placement: MPC draft (max^n, depth 2) vs pip-count draft; everyone plays baseline in-game",
+   "concept": "Optimization over a finite input set (setup as a max^n game)",
+   "rows": [
+    {
+     "id": "pips",
+     "label": "Pip-count placement (control)",
+     "games": 400,
+     "seconds": 1.547,
+     "wins": 100,
+     "winRate": 0.25,
+     "ci": [
+      0.21007832849376823,
+      0.29467799180607207
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 84.34,
+     "meanVP": 7.255,
+     "meanVPci": [
+      7.027300818637874,
+      7.4826991813621255
+     ],
+     "msPerMove": 0.021677993906726038,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 0,
+     "seatWinRates": [
+      0.28,
+      0.25,
+      0.2,
+      0.27
+     ]
+    },
+    {
+     "id": "mpcPlace",
+     "label": "MPC placement + baseline play",
+     "games": 400,
+     "seconds": 11.003,
+     "wins": 92,
+     "winRate": 0.23,
+     "ci": [
+      0.1914431725936634,
+      0.2736936533301642
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 82.70652173913044,
+     "meanVP": 7.0425,
+     "meanVPci": [
+      6.819593020344927,
+      7.265406979655074
+     ],
+     "msPerMove": 0.022982885085574573,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 0,
+     "seatWinRates": [
+      0.16,
+      0.15,
+      0.29,
+      0.32
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "title": "Terminal cost ablation: VP only vs V_f (spec) vs V_f + cost-to-go extensions",
+   "concept": "Terminal cost as approximate cost-to-go (HW6)",
+   "rows": [
+    {
+     "id": "vp0",
+     "label": "VP only, N=0",
+     "games": 400,
+     "seconds": 4.758,
+     "wins": 18,
+     "winRate": 0.045,
+     "ci": [
+      0.028651223384090457,
+      0.07000527956161895
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 81.5,
+     "meanVP": 4.7675,
+     "meanVPci": [
+      4.558924130089859,
+      4.976075869910141
+     ],
+     "msPerMove": 0.3435903528573126,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 5.207318522038731,
+     "seatWinRates": [
+      0.03,
+      0.06,
+      0.06,
+      0.03
+     ]
+    },
+    {
+     "id": "spec0",
+     "label": "V_f spec, N=0",
+     "games": 400,
+     "seconds": 5.185,
+     "wins": 78,
+     "winRate": 0.195,
+     "ci": [
+      0.15915003771249597,
+      0.23665267305330928
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 86.71794871794872,
+     "meanVP": 6.495,
+     "meanVPci": [
+      6.253052844685224,
+      6.736947155314776
+     ],
+     "msPerMove": 0.44113331075742185,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 3.538435489332882,
+     "seatWinRates": [
+      0.18,
+      0.16,
+      0.2,
+      0.24
+     ]
+    },
+    {
+     "id": "full0",
+     "label": "V_f + ext, N=0",
+     "games": 400,
+     "seconds": 7.838,
+     "wins": 126,
+     "winRate": 0.315,
+     "ci": [
+      0.27142015327845737,
+      0.36209952374342447
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 82.97619047619048,
+     "meanVP": 6.9825,
+     "meanVPci": [
+      6.732485406390859,
+      7.232514593609141
+     ],
+     "msPerMove": 0.711342619688634,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 3.7217605056771625,
+     "seatWinRates": [
+      0.34,
+      0.3,
+      0.29,
+      0.33
+     ]
+    },
+    {
+     "id": "vp1",
+     "label": "VP only, N=1",
+     "games": 80,
+     "seconds": 30.132,
+     "wins": 10,
+     "winRate": 0.125,
+     "ci": [
+      0.06933483036777514,
+      0.2150299718306562
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 92.4,
+     "meanVP": 5.5375,
+     "meanVPci": [
+      4.98847880248896,
+      6.086521197511039
+     ],
+     "msPerMove": 33.859228971962615,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 316.3323598130841,
+     "seatWinRates": [
+      0.05,
+      0.2,
+      0.15,
+      0.1
+     ]
+    },
+    {
+     "id": "spec1",
+     "label": "V_f spec, N=1",
+     "games": 80,
+     "seconds": 57.733,
+     "wins": 16,
+     "winRate": 0.2,
+     "ci": [
+      0.1270273637929335,
+      0.3004644779658116
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 89.4375,
+     "meanVP": 6.4,
+     "meanVPci": [
+      5.863685053798622,
+      6.936314946201379
+     ],
+     "msPerMove": 61.79256794231836,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 291.7043815862451,
+     "seatWinRates": [
+      0.1,
+      0.2,
+      0.15,
+      0.35
+     ]
+    },
+    {
+     "id": "full1",
+     "label": "V_f + ext, N=1",
+     "games": 80,
+     "seconds": 81.136,
+     "wins": 26,
+     "winRate": 0.325,
+     "ci": [
+      0.2324401249422747,
+      0.43359678275032654
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 83.5,
+     "meanVP": 7.2125,
+     "meanVPci": [
+      6.653875244830121,
+      7.77112475516988
+     ],
+     "msPerMove": 93.02589758681577,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 283.9617422012949,
+     "seatWinRates": [
+      0.25,
+      0.25,
+      0.3,
+      0.5
+     ]
+    }
+   ]
+  },
+  "E4": {
+   "title": "Dice model at N=1: certainty-equivalent vs scenario (K=4, 16); exact chance nodes are compared per decision in E4d",
+   "concept": "Stochastic MPC: nominal, sample-average, exact expectation",
+   "rows": [
+    {
+     "id": "nominal",
+     "label": "Nominal (certainty equivalent)",
+     "games": 400,
+     "seconds": 44.936,
+     "wins": 103,
+     "winRate": 0.2575,
+     "ci": [
+      0.2170975795094459,
+      0.30251605118139924
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 88.07766990291262,
+     "meanVP": 7.0175,
+     "meanVPci": [
+      6.779621808776741,
+      7.255378191223259
+     ],
+     "msPerMove": 8.130533743029476,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 33.687492887219754,
+     "seatWinRates": [
+      0.29,
+      0.25,
+      0.24,
+      0.25
+     ]
+    },
+    {
+     "id": "K4",
+     "label": "Scenario K=4",
+     "games": 200,
+     "seconds": 115.663,
+     "wins": 66,
+     "winRate": 0.33,
+     "ci": [
+      0.26857320614303315,
+      0.3978344358691961
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 85.71212121212122,
+     "meanVP": 7.145,
+     "meanVPci": [
+      6.792025629355815,
+      7.497974370644184
+     ],
+     "msPerMove": 51.35405592789461,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 140.12595331638548,
+     "seatWinRates": [
+      0.28,
+      0.34,
+      0.34,
+      0.36
+     ]
+    },
+    {
+     "id": "K16",
+     "label": "Scenario K=16 (same games as E2a N=1)",
+     "games": 400,
+     "seconds": 918.921,
+     "wins": 140,
+     "winRate": 0.35,
+     "ci": [
+      0.304884853065619,
+      0.39796893911428516
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 83.27857142857142,
+     "meanVP": 7.395,
+     "meanVPci": [
+      7.158506408231917,
+      7.631493591768082
+     ],
+     "msPerMove": 212.0613339552239,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 571.8457322761194,
+     "seatWinRates": [
+      0.38,
+      0.3,
+      0.31,
+      0.41
+     ],
+     "reusedFrom": "E2a/N1"
+    }
+   ]
+  },
+  "E5": {
+   "title": "Opponent model: max^n vs paranoid (robust min-max)",
+   "concept": "Robust MPC",
+   "rows": [
+    {
+     "id": "paranoid",
+     "label": "Paranoid MPC N=1 vs baselines",
+     "games": 200,
+     "seconds": 190.384,
+     "wins": 71,
+     "winRate": 0.355,
+     "ci": [
+      0.29198518653239286,
+      0.4234801551839203
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 84.70422535211267,
+     "meanVP": 7.165,
+     "meanVPci": [
+      6.801947749098808,
+      7.528052250901192
+     ],
+     "msPerMove": 87.34761235955057,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 272.7881554307116,
+     "seatWinRates": [
+      0.34,
+      0.34,
+      0.28,
+      0.46
+     ]
+    },
+    {
+     "id": "maxnVsPara",
+     "label": "max^n MPC N=1 vs 3 paranoid MPC N=1 (K=8)",
+     "games": 96,
+     "seconds": 221.996,
+     "wins": 20,
+     "winRate": 0.20833333333333334,
+     "ci": [
+      0.13910723657424498,
+      0.30000431612523104
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 94.45,
+     "meanVP": 6.9375,
+     "meanVPci": [
+      6.496535820168194,
+      7.378464179831806
+     ],
+     "msPerMove": 50.478834774692764,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 303.2189349112426,
+     "seatWinRates": [
+      0.125,
+      0.2916666666666667,
+      0.16666666666666666,
+      0.25
+     ]
+    },
+    {
+     "id": "paraVsMaxn",
+     "label": "Paranoid MPC N=1 vs 3 max^n MPC N=1 (K=8)",
+     "games": 96,
+     "seconds": 243.167,
+     "wins": 32,
+     "winRate": 0.3333333333333333,
+     "ci": [
+      0.24705550523810998,
+      0.4324368105901621
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 94.78125,
+     "meanVP": 7.635416666666667,
+     "meanVPci": [
+      7.185649623732932,
+      8.085183709600402
+     ],
+     "msPerMove": 51.93059799214317,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 299.4242688782191,
+     "seatWinRates": [
+      0.375,
+      0.2916666666666667,
+      0.4166666666666667,
+      0.25
+     ]
+    }
+   ]
+  },
+  "E7": {
+   "title": "Mirror check: four identical MPC N=1 players (K=8), no trading",
+   "concept": "Seat-order bias",
+   "rows": [
+    {
+     "id": "mirror",
+     "label": "4x MPC N=1",
+     "games": 160,
+     "seconds": 412.965,
+     "seatWinRates": [
+      0.225,
+      0.225,
+      0.225,
+      0.325
+     ],
+     "seatCIs": [
+      [
+       0.1671816695685448,
+       0.29571420058897313
+      ],
+      [
+       0.1671816695685448,
+       0.29571420058897313
+      ],
+      [
+       0.1671816695685448,
+       0.29571420058897313
+      ],
+      [
+       0.2572664012140889,
+       0.4009400616134225
+      ]
+     ],
+     "draws": 0,
+     "meanTurns": 93.65,
+     "tradesPerGame": 0,
+     "offersAskedPerGame": 0,
+     "acceptShare": null,
+     "leaderRefusalsPerGame": 0,
+     "msPerMove": 53.689513998943475
+    }
+   ]
+  },
+  "E6": {
+   "title": "Trading: four MPC N=1 players (K=8), trading off vs on; one proposer vs three responders",
+   "concept": "Coupled constraints (both sides must gain)",
+   "rows": [
+    {
+     "id": "off",
+     "label": "Trading off",
+     "games": 32,
+     "seconds": 71.603,
+     "seatWinRates": [
+      0.125,
+      0.25,
+      0.125,
+      0.5
+     ],
+     "seatCIs": [
+      [
+       0.04970053844474301,
+       0.2806864978482796
+      ],
+      [
+       0.1325224398262155,
+       0.42106891770246624
+      ],
+      [
+       0.04970053844474301,
+       0.2806864978482796
+      ],
+      [
+       0.33630614316859386,
+       0.6636938568314061
+      ]
+     ],
+     "draws": 0,
+     "meanTurns": 84.5,
+     "tradesPerGame": 0,
+     "offersAskedPerGame": 0,
+     "acceptShare": null,
+     "leaderRefusalsPerGame": 0,
+     "msPerMove": 51.17397660818713
+    },
+    {
+     "id": "on",
+     "label": "Trading on",
+     "games": 32,
+     "seconds": 521.935,
+     "seatWinRates": [
+      0.125,
+      0.25,
+      0.375,
+      0.25
+     ],
+     "seatCIs": [
+      [
+       0.04970053844474301,
+       0.2806864978482796
+      ],
+      [
+       0.1325224398262155,
+       0.42106891770246624
+      ],
+      [
+       0.2293366846595921,
+       0.5474589941047487
+      ],
+      [
+       0.1325224398262155,
+       0.42106891770246624
+      ]
+     ],
+     "draws": 0,
+     "meanTurns": 63.75,
+     "tradesPerGame": 27,
+     "offersAskedPerGame": 113.125,
+     "acceptShare": 0.23867403314917127,
+     "leaderRefusalsPerGame": 10.625,
+     "msPerMove": 58.847007722007724
+    },
+    {
+     "id": "bestTrader",
+     "label": "Only the tested seat proposes; others only respond",
+     "games": 32,
+     "seconds": 234.722,
+     "wins": 17,
+     "winRate": 0.53125,
+     "ci": [
+      0.3644923793257382,
+      0.6913087009831766
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 74.11764705882354,
+     "meanVP": 8.625,
+     "meanVPci": [
+      7.99804949518812,
+      9.25195050481188
+     ],
+     "msPerMove": 62.29159802306425,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 331.5485996705107,
+     "seatWinRates": [
+      0.75,
+      0.375,
+      0.375,
+      0.625
+     ],
+     "tradesPerGame": 9.09375,
+     "offersAskedPerGame": 37.8125,
+     "acceptShare": 0.24049586776859505,
+     "leaderRefusalsPerGame": 8.21875
+    }
+   ]
+  },
+  "E2b": {
+   "title": "Horizon sweep vs three MPC players at N=1 (K=8)",
+   "concept": "Horizon vs compute against perfect-thinker opponents",
+   "rows": [
+    {
+     "id": "N0",
+     "label": "MPC N=0 vs 3x MPC N=1",
+     "games": 96,
+     "seconds": 182.892,
+     "wins": 17,
+     "winRate": 0.17708333333333334,
+     "ci": [
+      0.11360414067940665,
+      0.26541222123787034
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 91.17647058823529,
+     "meanVP": 6.447916666666667,
+     "meanVPci": [
+      5.980018278465461,
+      6.915815054867873
+     ],
+     "msPerMove": 0.4017738359201774,
+     "meanEffectiveN": 0,
+     "nodesPerMove": 3.8465631929046564,
+     "seatWinRates": [
+      0.16666666666666666,
+      0.125,
+      0.125,
+      0.2916666666666667
+     ]
+    },
+    {
+     "id": "N1",
+     "label": "MPC N=1 vs 3x MPC N=1",
+     "games": 96,
+     "seconds": 330.857,
+     "wins": 21,
+     "winRate": 0.21875,
+     "ci": [
+      0.14776236248775232,
+      0.3113809204724567
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 92,
+     "meanVP": 7.135416666666667,
+     "meanVPci": [
+      6.720226108095183,
+      7.550607225238151
+     ],
+     "msPerMove": 111.27520553872782,
+     "meanEffectiveN": 1,
+     "nodesPerMove": 602.7559498052791,
+     "seatWinRates": [
+      0.125,
+      0.16666666666666666,
+      0.25,
+      0.3333333333333333
+     ]
+    },
+    {
+     "id": "N2",
+     "label": "MPC N=2 vs 3x MPC N=1",
+     "games": 96,
+     "seconds": 990.069,
+     "wins": 36,
+     "winRate": 0.375,
+     "ci": [
+      0.2847245670539583,
+      0.4748946698172457
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 98.47222222222223,
+     "meanVP": 7.510416666666667,
+     "meanVPci": [
+      7.046019870664125,
+      7.974813462669209
+     ],
+     "msPerMove": 660.1721911321567,
+     "meanEffectiveN": 2,
+     "nodesPerMove": 3241.521739130435,
+     "seatWinRates": [
+      0.2916666666666667,
+      0.3333333333333333,
+      0.4166666666666667,
+      0.4583333333333333
+     ]
+    },
+    {
+     "id": "N3",
+     "label": "MPC N=3 vs 3x MPC N=1",
+     "games": 32,
+     "seconds": 1074.526,
+     "wins": 12,
+     "winRate": 0.375,
+     "ci": [
+      0.2293366846595921,
+      0.5474589941047487
+     ],
+     "draws": 0,
+     "meanTurnsToWin": 87.83333333333333,
+     "meanVP": 7.0625,
+     "meanVPci": [
+      6.178318334423329,
+      7.946681665576671
+     ],
+     "msPerMove": 2767.3741209563996,
+     "meanEffectiveN": 3,
+     "nodesPerMove": 13857.270042194094,
+     "seatWinRates": [
+      0.5,
+      0.25,
+      0.25,
+      0.5
+     ]
+    }
+   ]
+  },
+  "E4d": {
+   "title": "Dice model quality at N=1 on 12 sampled positions (4 players): agreement with exact chance nodes",
+   "concept": "Stochastic MPC approximations vs exact expectation",
+   "rows": [
+    {
+     "label": "Nominal (certainty equivalent)",
+     "agreementWithExact": 0.5,
+     "meanValueLost": 0.13435738107707487,
+     "msPerDecision": 7.75
+    },
+    {
+     "label": "Scenario K=4",
+     "agreementWithExact": 0.5,
+     "meanValueLost": 0.44178544016676774,
+     "msPerDecision": 34.75
+    },
+    {
+     "label": "Scenario K=16",
+     "agreementWithExact": 0.9166666666666666,
+     "meanValueLost": 0.0009111849779699921,
+     "msPerDecision": 150.66666666666666
+    },
+    {
+     "label": "Scenario K=64",
+     "agreementWithExact": 0.9166666666666666,
+     "meanValueLost": 0.0009111849779699921,
+     "msPerDecision": 619.8333333333334
+    },
+    {
+     "label": "Exact chance nodes (reference)",
+     "agreementWithExact": 1,
+     "meanValueLost": 0,
+     "msPerDecision": 97582.5
+    }
+   ]
+  },
+  "E5d": {
+   "title": "Opponent inner depth inside the tree (N=1, K=16): one-step vs one-round own lookahead",
+   "concept": "Approximation of the perfect-thinker model",
+   "rows": [
+    {
+     "label": "Inner depth 0 (default)",
+     "msPerDecision": 131.91666666666666
+    },
+    {
+     "label": "Inner depth 1",
+     "msPerDecision": 785.75,
+     "agentChoiceChangedShare": 0.16666666666666666
+    }
+   ]
+  },
+  "E9": {
+   "title": "Pruning: top-M input set vs the full input set (N=1, nominal dice, 12 positions)",
+   "concept": "Approximate (truncated) input set",
+   "rows": [
+    {
+     "label": "Top M = 4",
+     "agreementWithFull": 0.5833333333333334,
+     "meanValueLost": 0.12568082344316403,
+     "msPerDecision": 3.9166666666666665
+    },
+    {
+     "label": "Top M = 8",
+     "agreementWithFull": 0.6666666666666666,
+     "meanValueLost": 0.2986976459184145,
+     "msPerDecision": 6.583333333333333
+    },
+    {
+     "label": "Top M = 16",
+     "agreementWithFull": 0.75,
+     "meanValueLost": 0.27464741477361115,
+     "msPerDecision": 10.5
+    },
+    {
+     "label": "Full input set (reference)",
+     "agreementWithFull": 1,
+     "meanValueLost": 0,
+     "msPerDecision": 811.8333333333334
+    }
+   ]
+  }
+ }
+}

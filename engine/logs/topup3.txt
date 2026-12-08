@@ -1,0 +1,16 @@
+E2b MPC N=0 vs 3x MPC N=1: kept from previous run
+E2b MPC N=1 vs 3x MPC N=1: kept from previous run
+E2b MPC N=2 vs 3x MPC N=1: kept from previous run
+E2b MPC N=3 vs 3x MPC N=1 (32 games) .......... 1075 s  win 37.5%
+wrote /home/claude/catan/results.json
+E7 4x MPC N=1 (160 games) .......... 413 s  seats 23% 23% 23% 33%
+wrote /home/claude/catan/results.json
+E5 Paranoid MPC N=1 vs baselines: kept from previous run
+E5 max^n MPC N=1 vs 3 paranoid MPC N=1 (K=8) (96 games) .......... 222 s  win 20.8%
+E5 Paranoid MPC N=1 vs 3 max^n MPC N=1 (K=8) (96 games) .......... 243 s  win 33.3%
+wrote /home/claude/catan/results.json
+E6 Trading off (32 games) .......... 72 s  seats 13% 25% 13% 50%
+E6 Trading on (32 games) .......... 522 s  seats 13% 25% 38% 25%
+E6 Only the tested seat proposes; others only respond (32 games) .......... 235 s  win 53.1%
+wrote /home/claude/catan/results.json
+ALLDONE

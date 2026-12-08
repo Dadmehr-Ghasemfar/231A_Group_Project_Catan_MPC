@@ -1,0 +1,20 @@
+{
+ "games": "16,300 simulated games",
+ "findings": [
+  "<b>One round of lookahead helps. More does not.</b> Pooled over all three opponent types (600 games per N), N=1 wins 4 points more than N=0 (95% CI +0.3 to +8.3, paired by board and seat). No horizon from 2 to 8 adds anything we can measure: every N lands between 28% and 33%.",
+  "<b>Cost grows fast for nothing.</b> A move takes 0.07 ms at N=0, 10 ms at N=1, 55 ms at N=2 and about 0.3 s at N=8, even with branching limited to Blue's first two decisions. The full tree at N=3 costs 3x the capped one for a 6-point gain over 100 games, within the noise.",
+  "<b>The controller beats the script, not itself.</b> Against three scripted players Blue wins 34–44% at every N (chance is 25%). Against greedy and MPC opponents, which think like Blue, it wins 20–35%, with no trend in N.",
+  "<b>The opening is now planned, and planning it pays.</b> The max^n draft search as first specified lost to just taking the most pips. After two changes it wins 39% against the scripted players, compared with 32% for the most-pips opening with the same in-game controller. The changes were equal card values and a higher weight on opening production."
+ ],
+ "cap_winrate": "Blue (seat rotated through 1–4) against three copies of each opponent. Each point is 50 boards × 4 seats = 200 games, the same boards and dice for every N. Bars are 95% Wilson intervals. At N=0 against greedy players and N=1 against MPC players, Blue is identical to its opponents, so 25% is exact by construction.",
+ "cap_compute": "Mean wall time per Blue move on one core (C++, -O3), averaged over all 600 games per N. For N ≥ 3, Blue branches on its first two decisions only, and later decisions follow its best one-turn plan. The hollow point is the full tree.",
+ "opening_text": "Blue now plans its two opening settlements the way it plans turns: it tries its 12 best-looking spots, lets each rival answer with its own best spot two picks deep, fills the rest of the draft greedily, and keeps the spot with the best W. The first version weighted resources by board scarcity, which drew Blue to low-pip ore and brick spots, and lost to simply taking the most pips. Equal card values (ports still count) and an opening production weight α=8 fixed it.",
+ "cap_opening": "Left: N=1 Blue against three scripted players, 600 games each, report seeds. Right: N=0 Blue against three most-pips N=0 players, 1,200 games each, tuning seeds. The gray band is the most-pips opening with flat card values, and × marks the original search.",
+ "method": [
+  "<b>Game:</b> 4 players, 10 VP, standard board shuffled per seed (no adjacent 6/8), robber and discards, bank and port trades, no player-to-player trading, turn cap 400.",
+  "<b>Blue:</b> receding-horizon MPC. Each turn it scores up to 8 candidate turn plans by simulating N rounds over 8 sampled dice sequences. Every opponent plays its own best one-turn plan (max^n). Blue executes only the first plan and re-plans next turn. Its objective W is its terminal value minus the strongest rival's. Discards and robber moves use one-step value.",
+  "<b>Opponents:</b> scripted (city, else settlement, else road toward the best spot, most-pips opening); greedy (the same controller at N=0); MPC (N=1). Greedy and MPC open with the same draft search as Blue.",
+  "<b>Engine:</b> a C++ port of the JavaScript engine that runs the web demo. On the same seed it plays the same game (board, dice and every decision), checked on 21 games covering 7 policy mixes. Two cores, about 2.5 hours for the full sweep.",
+  "<b>Not yet tested:</b> more dice scenarios at long horizons (8 sequences may be too few to see past N=2), player trading, and human opponents."
+ ]
+}

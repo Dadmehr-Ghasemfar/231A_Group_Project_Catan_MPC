@@ -1,0 +1,26 @@
+E2a MPC N=0 (greedy): kept from previous run
+E2a MPC N=1: kept from previous run
+E2a MPC N=2: kept from previous run
+E2a MPC N=3 (32 games) .......... 1316 s  win 37.5%
+E1 Pip-count placement (control) (400 games) .......... 2 s  win 25.0%
+E1 MPC placement + baseline play (400 games) .......... 11 s  win 23.0%
+E3 VP only, N=0 (400 games) .......... 5 s  win 4.5%
+E3 V_f spec, N=0 (400 games) .......... 5 s  win 19.5%
+E3 V_f + ext, N=0 (400 games) .......... 8 s  win 31.5%
+E3 VP only, N=1 (80 games) .......... 30 s  win 12.5%
+E3 V_f spec, N=1 (80 games) .......... 58 s  win 20.0%
+E3 V_f + ext, N=1 (80 games) .......... 81 s  win 32.5%
+E4 Nominal (certainty equivalent) (400 games) .......... 45 s  win 25.8%
+E4 Scenario K=4 (200 games) .......... 116 s  win 33.0%
+E5 Paranoid MPC N=1 vs baselines (200 games) .......... 190 s  win 35.5%
+E5 max^n MPC N=1 vs 3 paranoid MPC N=1 (K=8) (32 games) .......... 148 s  win 18.8%
+E5 Paranoid MPC N=1 vs 3 max^n MPC N=1 (K=8) (32 games) .......... 158 s  win 31.3%
+E7 4x MPC N=1 (48 games) ............ 221 s  seats 17% 25% 25% 33%
+E6 Trading off (16 games) ................ 40 s  seats 25% 25% 0% 50%
+E6 Trading on (16 games) ................ 250 s  seats 25% 25% 25% 25%
+E6 Only the tested seat proposes; others only respond (16 games) ................ 130 s  win 37.5%
+E2b MPC N=0 vs 3x MPC N=1 (32 games) .......... 56 s  win 18.8%
+E2b MPC N=1 vs 3x MPC N=1 (32 games) .......... 106 s  win 21.9%
+E2b MPC N=2 vs 3x MPC N=1 (32 games) .......... 294 s  win 31.3%
+E2b MPC N=3 vs 3x MPC N=1 (16 games) ................ 564 s  win 56.3%
+wrote /home/claude/catan/results.json
