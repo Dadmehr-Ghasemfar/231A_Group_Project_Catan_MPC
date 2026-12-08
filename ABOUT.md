@@ -2,6 +2,10 @@
 
 We treat Catan as a control problem. Every turn the controller looks a few rounds ahead, picks the plan that leaves it best off, plays only that plan, and plans again next turn. That loop is model predictive control (MPC). Everything below is in `catan.js`.
 
+- **Watch it play:** https://www.danielghasemfar.com/applets/catan_mpc.html
+- **Play against it:** https://www.danielghasemfar.com/applets/catan_play.html
+- **Code:** https://github.com/Dadmehr-Ghasemfar/231A_Group_Project_Catan_MPC
+
 ## The pieces
 
 **Board (fixed, not state).** The hexes, numbers and ports are shuffled once and never change.

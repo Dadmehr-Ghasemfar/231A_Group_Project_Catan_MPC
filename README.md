@@ -4,8 +4,8 @@ ME C231A / EE C220B final project, Fall 2026. Ghasemfar, Brooks, Young, Sam, Var
 
 A controller that plays Settlers of Catan. Each turn it looks a few rounds ahead, picks the plan with the lowest expected cost, plays it, and plans again next turn.
 
-- **Watch it play** three opponents: open `watch.html`
-- **Play against it** one-on-one: open `play.html`
+- **Watch it play** three opponents: https://www.danielghasemfar.com/applets/catan_mpc.html (or open `watch.html`)
+- **Play against it** one-on-one: https://www.danielghasemfar.com/applets/catan_play.html (or open `play.html`)
 - **How it works**, with the math: [ABOUT.md](ABOUT.md)
 
 ## Files
