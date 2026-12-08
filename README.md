@@ -1,35 +1,54 @@
 # Catan as Model Predictive Control
 
-ME C231A / EE C220B final project, Fall 2026, UC Berkeley.
+ME C231A / EE C220B final project, Fall 2026. Ghasemfar, Brooks, Young, Sam, Varun.
 
-A receding-horizon controller plays *Settlers of Catan*: at every turn it solves a finite-horizon optimal control problem over the next N rounds (dice are a random disturbance, opponents a strategic one), applies only the first turn plan, and solves again next turn.
+A controller that plays Settlers of Catan. Each turn it looks a few rounds ahead, picks the plan with the lowest expected cost, plays it, and plans again next turn.
 
-Live demo: https://www.danielghasemfar.com/applets/catan_mpc.html
+- **Watch it play** three opponents: open `watch.html`
+- **Play against it** one-on-one: open `play.html`
+- **How it works**, with the math: [ABOUT.md](ABOUT.md)
 
-**Problem formulation:** [ABOUT.md](ABOUT.md) defines the state, input, disturbance, dynamics, constraints, cost and the CFTOC in ME C231A notation (printable: [docs/about.pdf](docs/about.pdf), LaTeX source [docs/about.tex](docs/about.tex)).
+## Files
 
-## Folders
-
-| Folder | What it holds |
+| File | What it is |
 |---|---|
-| `web/` | The interactive demo (p5.js). `index.html` + `catan_mpc.js` + `style.css` run on their own: open `index.html` or serve the folder (`python -m http.server`). `catan_mpc.js` contains the full game engine and controller, so the browser runs everything; no server. |
-| `engine/` | The JavaScript engine in readable modules (`src/01_rng_board.js` … `src/09_setup.js`), the 6-tab research GUI (`catan.html`), experiment runner, tests (exact brute-force check of the solver, scenario tests, 10,000-game engine test) and the first results (`RESULTS.md`, `EXPLAINER.md`). `node build.js` rebuilds `catan_core.js` from `src/`. |
-| `sim/` | `catan_sim.cpp`: headless C++ port of the engine and controller for benchmarking. Plays bit-identical games to the JavaScript (`cross_check.sh`). Sweep scripts, raw per-game results and the report generators. See `sim/README.md`. |
-| `reports/` | `benchmark/catan_mpc_benchmark.pdf` (lookahead N = 0…8, opening study, 16,300 games) and `team_design/catan_team_design.pdf` (the team's 3 Dec formulation in vector form, benchmarked against the current controller). |
-| `docs/` | Project proposal, build plan, meeting notes and `CONCLUSIONS.md`. |
+| `catan.js` | The game rules and the controller. Everything else uses this. |
+| `watch.html`, `watch.js` | Watch Blue (the MPC) play three opponents. |
+| `play.html`, `play.js` | You against the MPC. Save the game as a CSV when you finish. |
+| `board.js`, `style.css` | Drawing and styling shared by both pages. |
+| `benchmark.js` | Plays hundreds of games and writes `results.csv`. |
+| `results.csv` | The numbers below. |
 
-## Quick start
+## Running it
 
-    # play in the browser
-    cd web && python -m http.server 8000      # then open http://localhost:8000
+The pages need no install. Open them in a browser, or serve the folder:
 
-    # benchmark offline (C++17)
-    cd sim && g++ -O3 -std=c++17 -pthread catan_sim.cpp -o catan_sim
-    ./catan_sim bench mpc1:K8 base 50 1000 2      # N=1 controller vs 3 scripted players, 200 games
+    python -m http.server 8000
 
-    # check the C++ and JavaScript play the same games
-    cd sim && ./cross_check.sh
+The benchmark needs Node:
 
-## Rules used
+    node benchmark.js            # everything (slow)
+    node benchmark.js cost       # one experiment: lookahead, cost, opponents or duel
 
-4 players (2 supported in the simulator), 10 VP to win, standard 19-hex board shuffled per seed (no adjacent 6/8), 9 ports, robber with discards on a 7, Longest Road. No development cards (so no Largest Army). Bank and port trades; player-to-player trades optional in the demo (both sides must gain by their own evaluation), off in benchmarks.
+## The rules we use
+
+Standard board, 10 points to win, robber, Longest Road, bank and port trades, one-for-one trades between players. No development cards.
+
+## Opponents
+
+- **Scripted**: fixed beginner rules, no lookahead. Build a city if you can, else a settlement, else a road toward the best open spot.
+- **Greedy**: our controller with lookahead 0 (best plan for this turn only).
+- **MPC**: our controller looking 1 round ahead.
+
+## Results
+
+Blue against three scripted players, 200 games per row, Blue taking every seat in turn. Chance is 25%. The full table is in `results.csv` (still being filled in).
+
+| Cost | Lookahead | Blue wins |
+|---|---|---|
+| Points only | 1 | 31% |
+| Points + position | 0 | 66% |
+| Points + position | 1 | 67% |
+| + Longest Road | 1 | 71% |
+
+So far: the cost function matters far more than how far ahead we look.

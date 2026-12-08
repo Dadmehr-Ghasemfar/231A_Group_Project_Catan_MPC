@@ -1,0 +1,6 @@
+experiment,lookahead,cost,dice,trading,opponents,players,games,wins,win_percent,low_95,high_95,ms_per_move
+lookahead,0,position,sampled,on,scripted,4,200,132,66.0,59.2,72.2,8.0
+cost,1,points,sampled,on,scripted,4,200,62,31.0,25.0,37.7,37.9
+lookahead,1,position,sampled,on,scripted,4,200,133,66.5,59.7,72.7,59.1
+cost,1,position,sampled,on,scripted,4,200,133,66.5,59.7,72.7,54.0
+cost,1,longestRoad,sampled,on,scripted,4,200,141,70.5,63.8,76.4,56.2

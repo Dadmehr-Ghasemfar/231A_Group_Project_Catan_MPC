@@ -1,5 +1,0 @@
-E2b MPC N=0 vs 3x MPC N=1 (96 games) .......... 183 s  win 17.7%
-E2b MPC N=1 vs 3x MPC N=1 (96 games) .......... 331 s  win 21.9%
-E2b MPC N=2 vs 3x MPC N=1 (96 games) .......... 990 s  win 37.5%
-E2b MPC N=3 vs 3x MPC N=1: kept from previous run
-wrote /home/claude/catan/results.json

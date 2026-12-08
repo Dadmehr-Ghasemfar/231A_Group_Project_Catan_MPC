@@ -1,8 +1,0 @@
-sim/catan_sim
-sim/catan_sim.exe
-sim/*.tmp
-sim/results/*.tmp
-sim/results_team/*.tmp
-node_modules/
-__pycache__/
-.DS_Store

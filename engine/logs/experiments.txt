@@ -1,3 +1,0 @@
-E2a MPC N=0 (greedy) (400 games) .......... 9 s  win 31.5%
-E2a MPC N=1 (400 games) .......... 919 s  win 35.0%
-E2a MPC N=2 (240 games) 

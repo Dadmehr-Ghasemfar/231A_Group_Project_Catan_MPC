@@ -1,4 +1,0 @@
-E2a MPC N=0 (greedy): kept from previous run
-E2a MPC N=1: kept from previous run
-E2a MPC N=2 (120 games) .......... 1372 s  win 32.5%
-E2a MPC N=3 (48 games) 

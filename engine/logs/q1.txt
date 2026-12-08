@@ -1,1 +1,0 @@
-{"type":"mpc","N":1,"dice":"nominal","params":{"kappa":0.3,"eta":1}} win 0.240 draws 0 turns 84.9 s 20.705

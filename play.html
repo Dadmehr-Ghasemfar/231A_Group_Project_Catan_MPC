@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Play Catan against our MPC</title>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" type="text/css" href="style.css" />
+    <style>
+      #seedControl input[type="number"] {
+        width: 80px;
+      }
+    </style>
+  </head>
+  <body class="applet">
+    <h1 id="mainTitle">Play Catan against our MPC</h1>
+    <div class="bottom-controls">
+      <div class="controls-left">
+        <button id="endTurnButton" title="Finish your turn">End Turn</button>
+        <div class="filter-controls" title="Swap cards: with the bank at 4:1 (better at your ports), or 1 for 1 with Orange if it agrees.">
+          <label for="giveSelect">Give</label>
+          <select class="dropdown" id="giveSelect"></select>
+          <label for="getSelect">Get</label>
+          <select class="dropdown" id="getSelect"></select>
+          <button id="bankButton">Bank</button>
+          <button id="offerButton">Offer</button>
+        </div>
+        <button id="newBoardButton" title="Start over on a new board">New Game</button>
+        <button id="saveButton" title="Download every move of this game as a CSV file to email us">Save Game</button>
+      </div>
+      <div class="controls-right">
+        <div class="filter-controls" title="How many rounds ahead the MPC plans before each move. More is slower.">
+          <label for="lookaheadSelect">Lookahead</label>
+          <select class="dropdown" id="lookaheadSelect">
+            <option value="0">0 rounds</option>
+            <option value="1" selected>1 round</option>
+            <option value="2">2 rounds</option>
+            <option value="3">3 rounds</option>
+            <option value="4">4 rounds</option>
+            <option value="5">5 rounds</option>
+          </select>
+        </div>
+        <div class="filter-controls" title="What the MPC tries to minimize: the best rival&#39;s value minus its own. The options change what counts as value.">
+          <label for="costSelect">Cost</label>
+          <select class="dropdown" id="costSelect">
+            <option value="points">Points only</option>
+            <option value="position" selected>Points + position</option>
+            <option value="longestRoad">+ Longest Road</option>
+            <option value="justWin">Just win</option>
+          </select>
+        </div>
+        <div class="filter-controls" id="seedControl" title="The same seed always gives the same board and dice">
+          <label for="seedInput">Seed</label>
+          <input type="number" id="seedInput" min="1" max="99999" value="1" />
+        </div>
+      </div>
+    </div>
+    <script src="catan.js"></script>
+    <script src="board.js"></script>
+    <script src="play.js"></script>
+  </body>
+</html>
