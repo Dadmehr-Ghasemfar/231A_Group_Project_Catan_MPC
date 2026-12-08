@@ -39,7 +39,6 @@ def find(**want):
     return None
 
 
-base = dict(cost="position", dice="sampled", trading="on")
 with PdfPages("docs/results.pdf") as pdf:
     # lookahead: win rate and time per move
     look = sorted([r for r in rows if r["experiment"] == "lookahead"], key=lambda r: r["lookahead"])
@@ -63,26 +62,45 @@ with PdfPages("docs/results.pdf") as pdf:
     pdf.savefig(fig)
     plt.close(fig)
 
-    fig, axes = plt.subplots(3, 1, figsize=(7, 9))
+    fig, axes = plt.subplots(2, 1, figsize=(7, 7))
     bars(axes[0], [
-        ("Points only", find(experiment="cost", cost="points")),
+        ("Max point gap", find(experiment="cost", cost="points")),
         ("Points + position", find(experiment="lookahead", lookahead=1)),
         ("+ Longest Road", find(experiment="cost", cost="longestRoad")),
         ("Just win", find(experiment="cost", cost="justWin")),
-        ("Expected dice", find(experiment="cost", dice="expected")),
+        ("Averaged dice rolls (8)", find(experiment="cost", dice="sampled")),
         ("Trading off", find(experiment="cost", trading="off")),
     ], 25, "Cost and model choices, lookahead 1, vs 3 scripted")
     bars(axes[1], [
-        ("N=1 vs 3 scripted", find(experiment="lookahead", lookahead=1)),
-        ("N=1 vs 3 greedy", find(experiment="opponents", lookahead=1, opponents="greedy")),
-        ("N=1 vs 3 MPC", find(experiment="opponents", lookahead=1, opponents="mpc")),
-        ("N=2 vs 3 MPC", find(experiment="opponents", lookahead=2, opponents="mpc")),
-    ], 25, "Opponents (4 players)")
-    bars(axes[2], [
         ("N=1 vs scripted", find(experiment="duel", lookahead=1, opponents="scripted")),
         ("N=2 vs scripted", find(experiment="duel", lookahead=2, opponents="scripted")),
         ("N=1 vs greedy", find(experiment="duel", lookahead=1, opponents="greedy")),
     ], 50, "One against one")
+    fig.tight_layout()
+    pdf.savefig(fig)
+    plt.close(fig)
+
+    # Blue's model of the opponents (rows) against the real opponents (columns)
+    kinds = ["scripted", "greedy", "mpc"]
+    fig, ax = plt.subplots(figsize=(7, 5))
+    grid = [[find(experiment="model", model=m, opponents=o) for o in kinds] for m in kinds]
+    values = [[r["win_percent"] if r else float("nan") for r in row] for row in grid]
+    ax.imshow(values, cmap="Blues", vmin=0, vmax=100)
+    for i, row in enumerate(grid):
+        for j, r in enumerate(row):
+            if r:
+                dark = r["win_percent"] > 55
+                ax.text(j, i, "%.0f%%\n[%.0f, %.0f]\nn=%d" % (r["win_percent"], r["low_95"], r["high_95"], r["games"]),
+                        ha="center", va="center", fontsize=9, color="white" if dark else "black")
+    ax.set_xticks(range(3))
+    ax.set_xticklabels(["3 scripted", "3 greedy", "3 MPC"])
+    ax.set_yticks(range(3))
+    ax.set_yticklabels(["scripted", "greedy", "MPC"])
+    ax.set_xlabel("actual opponents")
+    ax.set_ylabel("Blue's model of the opponents")
+    ax.set_title("Blue win rate, lookahead 1, 95% interval (chance = 25%)", loc="left", fontsize=11)
+    for side in ax.spines.values():
+        side.set_visible(False)
     fig.tight_layout()
     pdf.savefig(fig)
     plt.close(fig)

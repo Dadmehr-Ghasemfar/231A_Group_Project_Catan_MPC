@@ -14,9 +14,10 @@ const C = require('./catan.js');
 const ROUNDS = [40, 100, 200, 400];
 const CLOSE_ENOUGH = 5;   // stop a setup when its 95% interval is within +- this many points
 
+// blue: Blue's settings. model is how Blue predicts the opponents inside its lookahead.
 function setup(experiment, players, opponents, blue, trading) {
   return { experiment: experiment, players: players, opponents: opponents, trading: trading !== false,
-    N: blue.N, cost: blue.cost || 'position', dice: blue.dice || 'sampled' };
+    N: blue.N, cost: blue.cost || 'position', dice: blue.dice || 'expected', model: blue.model || 'greedy' };
 }
 
 const SETUPS = [
@@ -27,16 +28,22 @@ const SETUPS = [
   setup('lookahead', 4, 'scripted', { N: 3 }),
   setup('lookahead', 4, 'scripted', { N: 4 }),
   setup('lookahead', 4, 'scripted', { N: 5 }),
-  // which cost plays best? and: expected dice instead of sampled, trading off
+  // which cost plays best? and: averaged dice rolls instead of the expected-value roll, trading off
   setup('cost', 4, 'scripted', { N: 1, cost: 'points' }),
   setup('cost', 4, 'scripted', { N: 1, cost: 'longestRoad' }),
   setup('cost', 4, 'scripted', { N: 1, cost: 'justWin' }),
-  setup('cost', 4, 'scripted', { N: 1, dice: 'expected' }),
+  setup('cost', 4, 'scripted', { N: 1, dice: 'sampled' }),
   setup('cost', 4, 'scripted', { N: 1 }, false),
-  // smarter opponents
-  setup('opponents', 4, 'greedy', { N: 1 }),
-  setup('opponents', 4, 'mpc', { N: 1 }),
-  setup('opponents', 4, 'mpc', { N: 2 }),
+  // Blue's model of the opponents (rows) against the real opponents (columns)
+  setup('model', 4, 'scripted', { N: 1, model: 'scripted' }),
+  setup('model', 4, 'scripted', { N: 1, model: 'greedy' }),
+  setup('model', 4, 'scripted', { N: 1, model: 'mpc' }),
+  setup('model', 4, 'greedy', { N: 1, model: 'scripted' }),
+  setup('model', 4, 'greedy', { N: 1, model: 'greedy' }),
+  setup('model', 4, 'greedy', { N: 1, model: 'mpc' }),
+  setup('model', 4, 'mpc', { N: 1, model: 'scripted' }),
+  setup('model', 4, 'mpc', { N: 1, model: 'greedy' }),
+  setup('model', 4, 'mpc', { N: 1, model: 'mpc' }),
   // one against one
   setup('duel', 2, 'scripted', { N: 1 }),
   setup('duel', 2, 'scripted', { N: 2 }),
@@ -44,7 +51,7 @@ const SETUPS = [
 ];
 
 function keyOf(s) {
-  return [s.experiment, s.N, s.cost, s.dice, s.trading ? 'on' : 'off', s.opponents, s.players].join(',');
+  return [s.experiment, s.N, s.cost, s.dice, s.model, s.trading ? 'on' : 'off', s.opponents, s.players].join(',');
 }
 
 function opponent(kind) {
@@ -56,7 +63,7 @@ function playGame(s, g) {
   const seat = g % s.players;
   const players = [];
   for (let p = 0; p < s.players; p++) {
-    players.push(p === seat ? C.mpcPlayer({ N: s.N, cost: s.cost, dice: s.dice }) : opponent(s.opponents));
+    players.push(p === seat ? C.mpcPlayer({ N: s.N, cost: s.cost, dice: s.dice, model: s.model }) : opponent(s.opponents));
   }
   const game = C.newGame({ seed: 1000 + Math.floor(g / s.players), players: players, trading: s.trading });
   let moves = 0;
@@ -80,15 +87,15 @@ function totals() {
   if (fs.existsSync('games.csv')) {
     for (const line of fs.readFileSync('games.csv', 'utf8').split('\n')) {
       const f = line.split(',');
-      if (f.length < 13) {
+      if (f.length < 14) {
         continue;
       }
-      const key = f.slice(0, 7).join(',');
+      const key = f.slice(0, 8).join(',');
       const t = sums[key] || (sums[key] = { games: 0, wins: 0, moves: 0, ms: 0 });
       t.games += 1;
-      t.wins += Number(f[8]);
-      t.moves += Number(f[11]);
-      t.ms += Number(f[12]);
+      t.wins += Number(f[9]);
+      t.moves += Number(f[12]);
+      t.ms += Number(f[13]);
     }
   }
   return sums;
@@ -105,7 +112,7 @@ function interval(wins, games) {
 
 function writeResults() {
   const sums = totals();
-  const lines = ['experiment,lookahead,cost,dice,trading,opponents,players,games,wins,win_percent,low_95,high_95,ms_per_move'];
+  const lines = ['experiment,lookahead,cost,dice,model,trading,opponents,players,games,wins,win_percent,low_95,high_95,ms_per_move'];
   for (const s of SETUPS) {
     const t = sums[keyOf(s)];
     if (t) {

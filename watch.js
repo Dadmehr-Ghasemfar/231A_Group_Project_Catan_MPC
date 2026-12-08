@@ -76,7 +76,7 @@ function draw() {
   // Blue's last move, with the reason on hover
   const bluesMoves = game.log.filter(function (entry) { return entry.player === 0 && (entry.kind === 'plan' || entry.kind === 'opening'); });
   y = panelText("Blue's last move", y, { bold: true, color: '#025373', hover: ['How Blue decides',
-    'Each turn Blue lists its possible plans, plays each one forward ' + settings.N + ' round(s) over 8 sampled dice sequences, assuming every opponent makes its own best move, and picks the plan with the lowest expected cost.',
+    'Each turn Blue lists its possible plans, plays each one forward ' + settings.N + ' round(s) using the expected-value dice roll (every hex pays its average), assuming every opponent makes its own best move, and picks the plan with the lowest expected cost.',
     'Cost = the best rival\'s value minus Blue\'s own value.', 'Then it does the same again next turn.'] });
   if (bluesMoves.length === 0) {
     y = panelText('None yet.', y);

@@ -111,7 +111,7 @@ function offerToOrange() {
     return;
   }
   // Orange gets `give` and gives `get`; it agrees only if that lowers its own cost
-  if (x.hand[5 + get] >= 1 && game.players[1].acceptsTrade(x, 1, give, get)) {
+  if (x.hand[5 + get] >= 1 && game.players[1].acceptsTrade(x, 1, give, get, game)) {
     Catan.playerTrade(x, 0, 1, give, get);
     Catan.log(game, 0, 'trade', 'Traded 1 ' + Catan.RESOURCES[give] + ' for 1 ' + Catan.RESOURCES[get] + ' with Orange');
     message = 'Orange accepted.';

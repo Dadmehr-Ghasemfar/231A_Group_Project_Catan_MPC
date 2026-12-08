@@ -546,7 +546,7 @@
     payOut(x, owed, false);
   }
 
-  // The same, with every hex paying its average per roll (certainty equivalence).
+  // The same, with every hex paying its average per roll (expected-value dice roll).
   function produceExpected(x, onlyPlayer) {
     const owed = new Float64Array(x.nP * 5);
     for (let h = 0; h < GEO.numHexes; h++) {
@@ -659,7 +659,7 @@
   // the horizon: production, room to expand, useful cards (the "tail" of the cost).
 
   const COSTS = {
-    points: { label: 'Points only', terms: ['vp'], rival: true },
+    points: { label: 'Max point gap', terms: ['vp'], rival: true },
     position: { label: 'Points + position', terms: ['vp', 'production', 'room', 'hand', 'overSeven'], rival: true },
     longestRoad: { label: 'Points + position + Longest Road', terms: ['vp', 'production', 'room', 'hand', 'overSeven', 'longestRoad'], rival: true },
     justWin: { label: 'Just win (ignore rivals)', terms: ['vp', 'production', 'room', 'hand', 'overSeven'], rival: false }
@@ -849,18 +849,65 @@
       }
       if (a.type === 'bank') {
         bankTrade(x, x.cur, a.give, a.get);
+      } else if (a.type === 'player') {
+        playerTrade(x, x.cur, a.with, a.give, a.get);
       } else {
         build(x, a.kind, a.at);
       }
     }
   }
 
-  function turnPlans(x, p, cost, maxPlans) {
+  // A plan can start with one trade: with the bank (4:1, or better at a port), or one
+  // card for one card with another player. Then up to 3 builds. A player trade is only
+  // listed if the other player would gain by it too (its own one-step cost goes down).
+  function tradeOptions(x, p, cost, playerTrades) {
+    const options = [];
+    const before = playerTrades ? terminalCost(x, cost) : null;
+    for (let give = 0; give < 5; give++) {
+      for (let get = 0; get < 5; get++) {
+        if (get === give) {
+          continue;
+        }
+        if (x.hand[p * 5 + give] >= tradeRate(x, p, give) && x.bank[get] >= 1) {
+          options.push({ type: 'bank', give: give, get: get });
+        }
+        if (!playerTrades || x.hand[p * 5 + give] < 1) {
+          continue;
+        }
+        for (let q = 0; q < x.nP; q++) {
+          if (q === p || x.hand[q * 5 + get] < 1) {
+            continue;
+          }
+          const after = copyState(x);
+          playerTrade(after, p, q, give, get);
+          if (terminalCost(after, cost)[q] < before[q] - 0.01) {
+            options.push({ type: 'player', with: q, give: give, get: get });
+          }
+        }
+      }
+    }
+    return options;
+  }
+
+  function turnPlans(x, p, cost, maxPlans, playerTrades) {
     const costOf = function (state) { return terminalCost(state, cost)[p]; };
     const seen = new Set([stateKey(x)]);
     const save = { actions: [], x: x, J: costOf(x) };
-    const all = [];
-    let frontier = [save];
+    // first step: nothing, or one trade (keep the best few trades)
+    const trades = [];
+    for (const trade of tradeOptions(x, p, cost, playerTrades)) {
+      const after = copyState(x);
+      applyActions(after, [trade]);
+      const key = stateKey(after);
+      if (!seen.has(key)) {
+        seen.add(key);
+        trades.push({ actions: [trade], x: after, J: costOf(after) });
+      }
+    }
+    trades.sort(function (a, b) { return a.J - b.J; });
+    const all = trades.slice(0, maxPlans);
+    let frontier = [save].concat(all);
+    // then up to 3 builds, each with the bank trades needed to pay for it
     for (let builds = 1; builds <= 3; builds++) {
       const next = [];
       for (const plan of frontier) {
@@ -868,13 +915,13 @@
           continue;
         }
         for (const kind of ['city', 'settlement', 'road']) {
-          const trades = tradesToAfford(plan.x, p, COST[kind]);
-          if (trades === null) {
+          const pay = tradesToAfford(plan.x, p, COST[kind]);
+          if (pay === null) {
             continue;
           }
           const options = [];
           for (const at of legalSpots(plan.x, p, kind)) {
-            const actions = trades.concat([{ type: 'build', kind: kind, at: at }]);
+            const actions = pay.concat([{ type: 'build', kind: kind, at: at }]);
             const after = copyState(plan.x);
             applyActions(after, actions);
             options.push({ actions: plan.actions.concat(actions), x: after, J: costOf(after) });
@@ -904,14 +951,18 @@
   //                u_k in U(x_k)                (turnPlans)
   //
   // We branch over our own plans for the first INPUT_HORIZON turns (N_u in class);
-  // after that we just play our one-step best plan (the tail policy). Opponents play
-  // their own one-step best plan by the same kind of cost (max^n). The expectation
-  // over the dice is either an average over K sampled dice sequences (the same ones
-  // for every plan we compare), or the expected roll (cards as decimals).
+  // after that we just play our one-step best plan (the tail policy).
+  // How we predict the opponents is a setting (model):
+  //   'greedy'   each plays its own one-step best plan by our cost (max^n)
+  //   'scripted' each plays by the scripted beginner rules
+  //   'mpc'      each looks 1 round ahead itself (slow)
+  // The dice: 'expected' gives every hex its average income each roll (cards as
+  // decimals: the expected-value dice roll); 'sampled' averages K random dice sequences
+  // (averaged dice rolls).
 
   const INPUT_HORIZON = 2;
 
-  const DEFAULT_SETTINGS = { N: 1, cost: 'position', dice: 'sampled', K: 8, M: 8 };
+  const DEFAULT_SETTINGS = { N: 1, cost: 'position', dice: 'expected', K: 8, M: 8, model: 'greedy', trading: true };
 
   function solve(x, settings, seed) {
     const s = Object.assign({}, DEFAULT_SETTINGS, settings);
@@ -919,17 +970,9 @@
     const me = x.cur;
     const rng = mulberry32(hashInts(seed || 0, x.turn, me, 77));
     const rollsNeeded = x.nP * (s.N + 1);
-    const samples = [];
-    const runs = s.dice === 'sampled' && s.N > 0 ? s.K : 1;
-    for (let k = 0; k < runs; k++) {
-      const rolls = [];
-      for (let i = 0; i < rollsNeeded; i++) {
-        rolls.push({ sum: rollDice(rng), u: rng() });
-      }
-      samples.push(rolls);
-    }
-    const ctx = { me: me, N: s.N, cost: cost, dice: s.dice, M: s.M, rolls: null, positions: 0 };
-    const plans = turnPlans(x, me, cost, s.M);
+    const samples = diceSamples(rng, s, rollsNeeded);
+    const ctx = newContext(me, s, samples);
+    const plans = turnPlans(x, me, cost, s.M, s.trading);
     const candidates = plans.map(function (plan) {
       let J = 0;
       let terms = null;
@@ -948,6 +991,52 @@
       }
     }
     return { actions: candidates[best].plan.actions, J: candidates[best].J, candidates: candidates, best: best, positions: ctx.positions };
+  }
+
+  function diceSamples(rng, s, rollsNeeded) {
+    const samples = [];
+    const runs = s.dice === 'sampled' && s.N > 0 ? s.K : 1;
+    for (let k = 0; k < runs; k++) {
+      const rolls = [];
+      for (let i = 0; i < rollsNeeded; i++) {
+        rolls.push({ sum: rollDice(rng), u: rng() });
+      }
+      samples.push(rolls);
+    }
+    return samples;
+  }
+
+  function newContext(me, s, samples) {
+    return { me: me, N: s.N, cost: COSTS[s.cost], costName: s.cost, dice: s.dice, M: s.M, model: s.model,
+      trading: s.trading, rolls: samples[0], positions: 0 };
+  }
+
+  // Player p's expected cost from position x, looking s.N rounds ahead, when it is
+  // someone else's move (used to decide whether to accept a trade).
+  function costToGo(x, p, settings, seed) {
+    const s = Object.assign({}, DEFAULT_SETTINGS, settings);
+    const samples = diceSamples(mulberry32(hashInts(seed || 0, x.turn, p, 78)), s, x.nP * (s.N + 1));
+    const ctx = newContext(p, s, samples);
+    let J = 0;
+    for (const rolls of samples) {
+      ctx.rolls = rolls;
+      J += (s.N === 0 ? leafOf(x, ctx) : lookAhead(x, ctx, 1, 0)).J[p] / samples.length;
+    }
+    return J;
+  }
+
+  // How we predict an opponent's turn (see the comment above solve).
+  function opponentTurn(x, ctx) {
+    const after = copyState(x);
+    if (ctx.model === 'scripted') {
+      applyActions(after, scriptedPlayer().turn(x).actions);
+      return after;
+    }
+    if (ctx.model === 'mpc') {
+      applyActions(after, solve(x, { N: 1, cost: ctx.costName, dice: 'expected', model: 'greedy', trading: ctx.trading }, 0).actions);
+      return after;
+    }
+    return turnPlans(x, x.cur, ctx.cost, 6, ctx.trading)[0].x;
   }
 
   function addTerms(sum, terms, weight) {
@@ -995,10 +1084,10 @@
       produce(next, roll.sum);
     }
     ctx.positions += 1;
-    const plans = turnPlans(next, next.cur, ctx.cost, next.cur === ctx.me ? ctx.M : 6);
     if (next.cur !== ctx.me) {
-      return lookAhead(plans[0].x, ctx, depth, rollIndex + 1);   // opponent plays its best plan
+      return lookAhead(opponentTurn(next, ctx), ctx, depth, rollIndex + 1);
     }
+    const plans = turnPlans(next, next.cur, ctx.cost, ctx.M, ctx.trading);
     if (depth >= ctx.N) {
       return leafOf(plans[0].x, ctx);
     }
@@ -1083,6 +1172,11 @@
       return 'Save cards';
     }
     const parts = [];
+    for (const a of actions) {
+      if (a.type === 'player') {
+        parts.push('trade 1 ' + RESOURCES[a.give] + ' for 1 ' + RESOURCES[a.get] + ' with player ' + (a.with + 1));
+      }
+    }
     const trades = actions.filter(function (a) { return a.type === 'bank'; }).length;
     if (trades > 0) {
       parts.push(trades === 1 ? 'trade with the bank' : 'make ' + trades + ' bank trades');
@@ -1269,75 +1363,22 @@
       name: s.N === 0 ? 'Greedy' : 'MPC, ' + s.N + (s.N === 1 ? ' round' : ' rounds') + ' ahead',
       settings: s,
       opening: chooseOpening,
-      turn: function (x, game) {
-        const result = solve(x, s, game ? game.seed : 0);
+      turn: function (x, game, noPlayerTrades) {
+        const run = Object.assign({}, s, { trading: game.trading && !noPlayerTrades });
+        const result = solve(x, run, game.seed);
         return { actions: result.actions, result: result };
       },
       robber: function (x) {
         return robberByCost(x, x.cur, cost);
       },
-      acceptsTrade: function (x, p, gets, gives) {
-        // accept if our cost after a round of expected income goes down
+      acceptsTrade: function (x, p, gets, gives, game) {
+        // accept if our expected cost, looking ahead as far as we always do, goes down
         const after = copyState(x);
         after.hand[p * 5 + gets] += 1;
         after.hand[p * 5 + gives] -= 1;
-        return nextTurnCost(after, p, cost) < nextTurnCost(x, p, cost) - 0.01;
+        return costToGo(after, p, s, game.seed) < costToGo(x, p, s, game.seed) - 0.01;
       }
     };
-  }
-
-  // Our cost after one round of average income and our best plan then (a quick one-step look).
-  function nextTurnCost(x, p, cost) {
-    const later = copyState(x);
-    later.cur = p;
-    for (let k = 0; k < later.nP; k++) {
-      produceExpected(later, p);
-    }
-    return turnPlans(later, p, cost, 4)[0].J;
-  }
-
-  // ---------------------------------------------------------------- trading between players
-  // On its turn an MPC player may offer one 1-for-1 trade. It only offers if its own
-  // quick cost goes down, picks the offer that helps it most, and the other player
-  // only accepts if the trade helps them too (by their own rule or cost).
-
-  function findTrade(game) {
-    const x = game.x;
-    const p = x.cur;
-    const me = game.players[p];
-    if (!me.settings) {
-      return null;
-    }
-    const cost = COSTS[me.settings.cost];
-    const before = nextTurnCost(x, p, cost);
-    let best = null;
-    for (let give = 0; give < 5; give++) {
-      if (x.hand[p * 5 + give] < 1) {
-        continue;
-      }
-      for (let get = 0; get < 5; get++) {
-        if (get === give) {
-          continue;
-        }
-        const trial = copyState(x);
-        trial.hand[p * 5 + give] -= 1;
-        trial.hand[p * 5 + get] += 1;
-        const gain = before - nextTurnCost(trial, p, cost);
-        if (gain > 0.05 && (best === null || gain > best.gain)) {
-          best = { give: give, get: get, gain: gain };
-        }
-      }
-    }
-    if (best === null) {
-      return null;
-    }
-    const partners = [];
-    for (let q = 0; q < x.nP; q++) {
-      if (q !== p && x.hand[q * 5 + best.get] >= 1) {
-        partners.push(q);
-      }
-    }
-    return partners.length > 0 ? { from: p, give: best.give, get: best.get, partners: partners } : null;
   }
 
   // ---------------------------------------------------------------- the game
@@ -1396,10 +1437,16 @@
       const choice = player.robber(x);
       robber(game, choice.hex, choice.victim);
     }
-    if (game.trading) {
-      tryTrade(game);
+    let plan = player.turn(x, game);
+    const offer = plan.actions.find(function (a) { return a.type === 'player'; });
+    if (offer) {
+      const partner = game.players[offer.with];
+      const yes = partner.acceptsTrade && partner.acceptsTrade(x, offer.with, offer.give, offer.get, game);
+      if (!yes) {
+        log(game, p, 'offer', 'offered 1 ' + RESOURCES[offer.give] + ' for 1 ' + RESOURCES[offer.get] + ' to player ' + (offer.with + 1) + ', declined');
+        plan = player.turn(x, game, true);
+      }
     }
-    const plan = player.turn(x, game);
     applyActions(x, plan.actions);
     const extra = { actions: plan.actions };
     if (plan.result) {
@@ -1438,23 +1485,6 @@
     return stolen;
   }
 
-  function tryTrade(game) {
-    const offer = findTrade(game);
-    if (offer === null) {
-      return false;
-    }
-    const x = game.x;
-    for (const q of offer.partners) {
-      const partner = game.players[q];
-      if (partner.acceptsTrade && partner.acceptsTrade(x, q, offer.give, offer.get)) {
-        playerTrade(x, offer.from, q, offer.give, offer.get);
-        log(game, offer.from, 'trade', 'traded 1 ' + RESOURCES[offer.give] + ' for 1 ' + RESOURCES[offer.get] + ' with player ' + (q + 1));
-        return true;
-      }
-    }
-    return false;
-  }
-
   // The log as CSV text, for saving.
   function logCsv(game, names, settingsText) {
     const quote = function (text) { return '"' + String(text).replace(/"/g, '""') + '"'; };
@@ -1484,7 +1514,7 @@
     solve: solve, explain: explain, planText: planText, chooseOpening: chooseOpening, spotScore: spotScore,
     // players and games
     scriptedPlayer: scriptedPlayer, mpcPlayer: mpcPlayer, newGame: newGame, step: step, roll: roll,
-    discardCards: discardCards, robber: robber, tryTrade: tryTrade, findTrade: findTrade, log: log, logCsv: logCsv,
+    discardCards: discardCards, robber: robber, costToGo: costToGo, log: log, logCsv: logCsv,
     hashInts: hashInts
   };
 

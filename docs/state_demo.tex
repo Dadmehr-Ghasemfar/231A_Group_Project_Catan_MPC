@@ -1,0 +1,83 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.4in,landscape]{geometry}
+\usepackage{amsmath,amssymb,xcolor,array}
+\definecolor{blue}{HTML}{025373}\definecolor{orange}{HTML}{D9731F}
+\definecolor{purple}{HTML}{7A4BC2}\definecolor{gray}{HTML}{3A3F47}
+\definecolor{dice}{HTML}{B3261E}\definecolor{inp}{HTML}{2E7D32}\definecolor{board}{HTML}{8A6D00}
+\newcommand{\B}[1]{{\color{blue}#1}}\newcommand{\Or}[1]{{\color{orange}#1}}
+\newcommand{\Pu}[1]{{\color{purple}#1}}\newcommand{\G}[1]{{\color{gray}#1}}
+\newcommand{\D}[1]{{\color{dice}#1}}\newcommand{\U}[1]{{\color{inp}#1}}\newcommand{\T}[1]{{\color{board}#1}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+{\Large\bfseries Catan MPC: what is in $\bar x$, $\bar u$, $\bar w$, and how $\bar x$ moves}\par\smallskip
+Colors: \B{\textbf{Blue}} \Or{\textbf{Orange}} \Pu{\textbf{Purple}} \G{\textbf{Gray}} (one block per player) \quad \U{\textbf{input}} \quad \D{\textbf{disturbance}} \quad \T{\textbf{board (fixed)}}
+
+\smallskip
+\textbf{1. The state holds every player, one block each.} The 0/1/2 in $\bar b$ only says \emph{what} is on a corner; \emph{whose} it is comes from \emph{which block} it sits in. Blue's buildings are in \B{$\bar b_{B}$}, Orange's in \Or{$\bar b_{O}$}, and so on.
+\[
+\bar x=\Big[\;
+\underbrace{\B{\bar r_B}\;\Or{\bar r_O}\;\Pu{\bar r_P}\;\G{\bar r_G}}_{\text{cards: }4\times5=20}\;\Big|\;
+\underbrace{\B{\bar b_B}\;\Or{\bar b_O}\;\Pu{\bar b_P}\;\G{\bar b_G}}_{\text{buildings: }4\times54=216}\;\Big|\;
+\underbrace{\B{\bar e_B}\;\Or{\bar e_O}\;\Pu{\bar e_P}\;\G{\bar e_G}}_{\text{roads: }4\times72=288}\;\Big|\;
+\underbrace{\rho}_{19}
+\;\Big]^{\top}\in\mathbb R^{543}
+\]
+Example (turn 6). Cards are wood, brick, sheep, wheat, ore. Corners and roads are numbered 0--53 and 0--71.
+\[
+\B{\bar r_B}=\B{\begin{bmatrix}1\\0\\4\\2\\2\end{bmatrix}}\;
+\Or{\bar r_O}=\Or{\begin{bmatrix}0\\2\\0\\0\\3\end{bmatrix}}\;\cdots
+\qquad
+\B{\bar b_B}=\B{\begin{bmatrix}0\\ \vdots\\ 1\\ \vdots\\ 2\\ \vdots\\0\end{bmatrix}}
+\begin{matrix}\leftarrow\text{corner }0\\ \\ \leftarrow\text{corner }12:\text{ settlement}\\ \\ \leftarrow\text{corner }31:\text{ city}\\ \\ \leftarrow\text{corner }53\end{matrix}
+\quad
+\Or{\bar b_O}=\Or{\begin{bmatrix}0\\ \vdots\\ 1\\ \vdots\\0\end{bmatrix}}
+\begin{matrix}\\ \\ \leftarrow\text{corner }20\\ \\ \\ \end{matrix}
+\quad
+\B{\bar e_B}=\B{\begin{bmatrix}0\\ \vdots\\1\\1\\ \vdots\\0\end{bmatrix}}
+\begin{matrix}\\ \\ \leftarrow\text{road }17\\ \leftarrow\text{road }18\\ \\ \\ \end{matrix}
+\quad
+\rho=\begin{bmatrix}0\\ \vdots\\ 1\\ \vdots\\0\end{bmatrix}\begin{matrix}\\ \\ \leftarrow\text{desert}\\ \\ \\ \end{matrix}
+\]
+A corner can be nonzero in at most one player's block. Points come from the state: $\B{\mathrm{VP}_B}=\mathbf 1^{\top}\B{\bar b_B}+2\cdot[\text{Blue holds Longest Road}]=1+2=3$.
+(In the code the same information is stored more compactly: one array of 54 owners, one of 54 levels, one of 72 road owners.)
+
+\smallskip
+\textbf{2. Board parameters $\T{\theta}$ (fixed for the game, not state):} \T{$M\in\{0,1\}^{19\times54}$} hex touches corner;\; \T{$R\in\{0,1\}^{5\times19}$} hex makes resource;\; \T{$m_d\in\{0,1\}^{19}$} hexes numbered $d$;\; ports.
+
+\smallskip
+\textbf{3. Input $\U{\bar u}$ (our turn):} up to 3 builds, the bank or port trades that pay for them, and at most one 1-for-1 trade with another player. Example:
+\[
+\U{\bar u}=\big(\;\U{\text{trade 4 sheep}\to\text{1 ore}},\;\U{\text{city at corner 12}}\;\big)
+\qquad
+\U{n(\bar u)}=\U{\begin{bmatrix}0\\0\\1\end{bmatrix}}\begin{matrix}\text{roads}\\\text{settlements}\\\text{cities}\end{matrix},
+\qquad
+C=\begin{bmatrix}1&1&0\\1&1&0\\0&1&0\\0&1&2\\0&0&3\end{bmatrix}\begin{matrix}\text{wood}\\\text{brick}\\\text{sheep}\\\text{wheat}\\\text{ore}\end{matrix}
+\]
+
+\textbf{4. Disturbance $\D{\bar w}$ (what we don't control):} the dice sum \D{$d\in\{2,\dots,12\}$}, with $\mathbb P(d)=\tfrac1{36}[1\,2\,3\,4\,5\,6\,5\,4\,3\,2\,1]$; on a 7, discards and the robber; and the other players' inputs \Or{$\bar u_O$}, \Pu{$\bar u_P$}, \G{$\bar u_G$}.
+
+\smallskip
+\textbf{5. One step of the dynamics, $\bar x_{k+1}=g(\bar x_k,\U{\bar u_k},\D{\bar w_k})$}, for Blue's cards (every player's block updates the same way):
+\[
+\B{\bar r_B^{+}}=\B{\bar r_B}
++\underbrace{\T{R}\,\operatorname{diag}\!\big(\T{m_{\D d}}\odot\neg\rho\big)\,\T{M}\,\B{\bar b_B}}_{\text{income from roll }\D d}
+-\underbrace{C\,\U{n(\bar u)}}_{\text{spent}}
++\underbrace{\U{\tau}}_{\text{net trades}}
+\qquad
+\B{\bar b_B^{+}}=\B{\bar b_B}+\U{\Delta\bar b},\quad \B{\bar e_B^{+}}=\B{\bar e_B}+\U{\Delta\bar e}
+\]
+Example: Blue's settlement at corner 12 touches \T{wood 6}, \T{brick 8}, \T{sheep 3}. The roll is \D{$d=8$}, so the brick hex pays 1 card:
+\[
+\B{\begin{bmatrix}1\\0\\4\\2\\2\end{bmatrix}}
++\begin{bmatrix}0\\1\\0\\0\\0\end{bmatrix}_{\D{d=8}}
+-\underbrace{\begin{bmatrix}0\\0\\0\\2\\3\end{bmatrix}}_{C\,\U{n(\bar u)}:\ \text{city}}
++\underbrace{\begin{bmatrix}0\\0\\-4\\0\\1\end{bmatrix}}_{\U{\tau}:\ \text{4 sheep}\to\text{1 ore}}
+=\B{\begin{bmatrix}1\\1\\0\\0\\0\end{bmatrix}}=\B{\bar r_B^{+}}
+\qquad\text{and corner 12 in }\B{\bar b_B}\text{ goes }1\to2.
+\]
+A plan is only in the input set $\mathcal U(\bar x)$ if every entry of $\B{\bar r_B^{+}}$ stays $\ge0$ (here it does).
+
+\smallskip
+\textbf{6. Cost.} Stage cost $q=0$. Terminal cost $p(\bar x_N)=\max_{j\neq B}V_j(\bar x_N)-\B{V_B(\bar x_N)}$, minimized over Blue's inputs, in expectation over \D{$\bar w$}.
+\end{document}

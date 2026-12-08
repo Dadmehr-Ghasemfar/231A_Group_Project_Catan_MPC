@@ -19,6 +19,8 @@ A controller that plays Settlers of Catan. Each turn it looks a few rounds ahead
 | `benchmark.js` | Plays hundreds of games and writes `results.csv`. |
 | `results.csv` | The numbers below. |
 | `plots.py`, `docs/results.pdf` | Plots of `results.csv`. |
+| `docs/state_demo.pdf` | One page: what is in the state, input and disturbance, and one step of the dynamics, with numbers. |
+| `archive/` | Earlier benchmark runs, kept with the code that made them. |
 
 ## Running it
 
@@ -28,8 +30,9 @@ The pages need no install. Open them in a browser, or serve the folder:
 
 The benchmark needs Node:
 
-    node benchmark.js            # everything (slow)
-    node benchmark.js cost       # one experiment: lookahead, cost, opponents or duel
+    node benchmark.js            # everything (slow; safe to stop and restart)
+    node benchmark.js 0 2        # every 2nd setup from 0; run "1 2" alongside to use two cores
+    python plots.py              # results.csv -> docs/results.pdf
 
 ## The rules we use
 
@@ -41,18 +44,10 @@ Standard board, 10 points to win, robber, Longest Road, bank and port trades, on
 - **Greedy**: our controller with lookahead 0 (best plan for this turn only).
 - **MPC**: our controller looking 1 round ahead.
 
+Separately, Blue has to *predict* the opponents inside its lookahead. That model is a setting too (scripted, greedy or MPC), and the benchmark tries every model against every kind of real opponent.
+
 ## Results
 
-Blue (lookahead 1, points + position cost) against three scripted players unless noted. Chance is 25% with 4 players, 50% one-on-one. Blue takes every seat in turn. Numbers are still coming in; `results.csv` has the latest counts and 95% intervals, and `docs/results.pdf` plots them.
+Blue (lookahead 1, points + position cost, expected-value dice roll, greedy model of the opponents) against three scripted players unless noted. Chance is 25% with 4 players, 50% one-on-one. Blue takes every seat in turn. The run is in rounds (40, 100, 200, 400 games per setup) and a setup stops once its 95% interval is within ±5 points. `results.csv` has the latest counts and intervals, and `docs/results.pdf` plots them.
 
-| Setup | Games | Blue wins |
-|---|---|---|
-| Points-only cost | 100 | 36% |
-| Points + position cost | 100 | 72% |
-| Just win (ignore rivals) | 100 | 63% |
-| Trading off | 100 | 53% |
-| Lookahead 0 / 2 / 3 / 4 | 100 each | 65% / 60% / 65% / 63% |
-| vs 3 MPC opponents | 100 | 25% |
-| One-on-one vs scripted | 100 | 63% |
-
-So far: the cost function matters far more than how far ahead we look, and against opponents that use the same cost, Blue is no better than chance.
+The first run (before trades were part of the plan, and with averaged dice rolls) is kept in `archive/run1_2026-12-08/`.
