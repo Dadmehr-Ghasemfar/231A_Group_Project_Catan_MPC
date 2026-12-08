@@ -1,86 +1,134 @@
-// benchmark.js: play many games and write one row per setup to results.csv.
-//   node benchmark.js              run everything (takes a while)
-//   node benchmark.js lookahead    run one experiment: lookahead, cost, opponents or duel
-// Blue (the MPC) takes every seat in turn on each board, so going first or last evens out.
+// benchmark.js: play many games and keep score.
+//   node benchmark.js          play (safe to stop and restart: it picks up where it left off)
+//   node benchmark.js 0 2      play only every 2nd setup, starting at 0 (to use two cores)
+// Every game adds one line to games.csv. results.csv is the summary: one row per setup,
+// with Blue's win rate and its 95% interval.
+//
+// Setups are played in rounds: 40 games each, then up to 100, 200 and 400, so rough
+// numbers come in early and the intervals shrink. A setup stops once its interval
+// is within +-5 points. Blue takes every seat in turn on each board.
 
 const fs = require('fs');
 const C = require('./catan.js');
 
-function opponent(kind) {
-  if (kind === 'scripted') {
-    return C.scriptedPlayer();
-  }
-  return C.mpcPlayer({ N: kind === 'greedy' ? 0 : 1 });
+const ROUNDS = [40, 100, 200, 400];
+const CLOSE_ENOUGH = 5;   // stop a setup when its 95% interval is within +- this many points
+
+function setup(experiment, players, opponents, blue, trading) {
+  return { experiment: experiment, players: players, opponents: opponents, trading: trading !== false,
+    N: blue.N, cost: blue.cost || 'position', dice: blue.dice || 'sampled' };
 }
 
-function run(experiment, blue, opponents, numPlayers, games, trading) {
-  let wins = 0;
+const SETUPS = [
+  // how far should Blue look ahead?
+  setup('lookahead', 4, 'scripted', { N: 0 }),
+  setup('lookahead', 4, 'scripted', { N: 1 }),
+  setup('lookahead', 4, 'scripted', { N: 2 }),
+  setup('lookahead', 4, 'scripted', { N: 3 }),
+  setup('lookahead', 4, 'scripted', { N: 4 }),
+  setup('lookahead', 4, 'scripted', { N: 5 }),
+  // which cost plays best? and: expected dice instead of sampled, trading off
+  setup('cost', 4, 'scripted', { N: 1, cost: 'points' }),
+  setup('cost', 4, 'scripted', { N: 1, cost: 'longestRoad' }),
+  setup('cost', 4, 'scripted', { N: 1, cost: 'justWin' }),
+  setup('cost', 4, 'scripted', { N: 1, dice: 'expected' }),
+  setup('cost', 4, 'scripted', { N: 1 }, false),
+  // smarter opponents
+  setup('opponents', 4, 'greedy', { N: 1 }),
+  setup('opponents', 4, 'mpc', { N: 1 }),
+  setup('opponents', 4, 'mpc', { N: 2 }),
+  // one against one
+  setup('duel', 2, 'scripted', { N: 1 }),
+  setup('duel', 2, 'scripted', { N: 2 }),
+  setup('duel', 2, 'greedy', { N: 1 })
+];
+
+function keyOf(s) {
+  return [s.experiment, s.N, s.cost, s.dice, s.trading ? 'on' : 'off', s.opponents, s.players].join(',');
+}
+
+function opponent(kind) {
+  return kind === 'scripted' ? C.scriptedPlayer() : C.mpcPlayer({ N: kind === 'greedy' ? 0 : 1 });
+}
+
+// Game number g of a setup: board 1000 + g / players, Blue in seat g % players.
+function playGame(s, g) {
+  const seat = g % s.players;
+  const players = [];
+  for (let p = 0; p < s.players; p++) {
+    players.push(p === seat ? C.mpcPlayer({ N: s.N, cost: s.cost, dice: s.dice }) : opponent(s.opponents));
+  }
+  const game = C.newGame({ seed: 1000 + Math.floor(g / s.players), players: players, trading: s.trading });
   let moves = 0;
   let ms = 0;
-  for (let g = 0; g < games; g++) {
-    const seat = g % numPlayers;
-    const players = [];
-    for (let p = 0; p < numPlayers; p++) {
-      players.push(p === seat ? C.mpcPlayer(blue) : opponent(opponents));
-    }
-    const game = C.newGame({ seed: 1000 + Math.floor(g / numPlayers), players: players, trading: trading !== false });
-    while (game.x.phase !== 'over') {
-      const bluesTurn = game.x.phase === 'main' && game.x.cur === seat;
-      const start = Date.now();
-      C.step(game);
-      if (bluesTurn) {
-        moves += 1;
-        ms += Date.now() - start;
-      }
-    }
-    if (game.x.winner === seat) {
-      wins += 1;
+  while (game.x.phase !== 'over') {
+    const bluesTurn = game.x.phase === 'main' && game.x.cur === seat;
+    const start = Date.now();
+    C.step(game);
+    if (bluesTurn) {
+      moves += 1;
+      ms += Date.now() - start;
     }
   }
-  // 95% interval for a win rate (Wilson)
-  const rate = wins / games;
+  const won = game.x.winner === seat ? 1 : 0;
+  fs.appendFileSync('games.csv', [keyOf(s), g, won, C.victoryPoints(game.x, seat), game.x.turn, moves, Math.round(ms)].join(',') + '\n');
+}
+
+// Read games.csv and total it up per setup.
+function totals() {
+  const sums = {};
+  if (fs.existsSync('games.csv')) {
+    for (const line of fs.readFileSync('games.csv', 'utf8').split('\n')) {
+      const f = line.split(',');
+      if (f.length < 13) {
+        continue;
+      }
+      const key = f.slice(0, 7).join(',');
+      const t = sums[key] || (sums[key] = { games: 0, wins: 0, moves: 0, ms: 0 });
+      t.games += 1;
+      t.wins += Number(f[8]);
+      t.moves += Number(f[11]);
+      t.ms += Number(f[12]);
+    }
+  }
+  return sums;
+}
+
+// 95% interval for a win rate (Wilson), in percent.
+function interval(wins, games) {
   const z = 1.96;
+  const rate = wins / games;
   const mid = (rate + z * z / (2 * games)) / (1 + z * z / games);
   const half = z * Math.sqrt(rate * (1 - rate) / games + z * z / (4 * games * games)) / (1 + z * z / games);
-  const row = [experiment, blue.N, blue.cost || 'position', blue.dice || 'sampled', trading === false ? 'off' : 'on', opponents, numPlayers, games, wins,
-    (100 * rate).toFixed(1), (100 * (mid - half)).toFixed(1), (100 * (mid + half)).toFixed(1), (ms / moves).toFixed(1)];
-  fs.appendFileSync('results.csv', row.join(',') + '\n');
-  console.log(row.join(','));
+  return { low: 100 * (mid - half), high: 100 * (mid + half), half: 100 * half };
 }
 
-const experiments = {
-  // how far should Blue look ahead?
-  lookahead: function () {
-    for (const N of [0, 1, 2, 3, 4, 5]) {
-      run('lookahead', { N: N }, 'scripted', 4, N <= 2 ? 200 : 80);
+function writeResults() {
+  const sums = totals();
+  const lines = ['experiment,lookahead,cost,dice,trading,opponents,players,games,wins,win_percent,low_95,high_95,ms_per_move'];
+  for (const s of SETUPS) {
+    const t = sums[keyOf(s)];
+    if (t) {
+      const ci = interval(t.wins, t.games);
+      lines.push([keyOf(s), t.games, t.wins, (100 * t.wins / t.games).toFixed(1), ci.low.toFixed(1), ci.high.toFixed(1), (t.ms / t.moves).toFixed(1)].join(','));
     }
-  },
-  // which cost function plays best? (and sampled dice vs the expected roll)
-  cost: function () {
-    for (const cost of ['points', 'position', 'longestRoad', 'justWin']) {
-      run('cost', { N: 1, cost: cost }, 'scripted', 4, 200);
-    }
-    run('cost', { N: 1, dice: 'expected' }, 'scripted', 4, 200);
-    run('cost', { N: 1 }, 'scripted', 4, 200, false);   // same, with player trading switched off
-  },
-  // does it hold up against smarter opponents?
-  opponents: function () {
-    run('opponents', { N: 1 }, 'greedy', 4, 120);
-    run('opponents', { N: 1 }, 'mpc', 4, 120);
-    run('opponents', { N: 2 }, 'mpc', 4, 80);
-  },
-  // one against one
-  duel: function () {
-    run('duel', { N: 1 }, 'scripted', 2, 200);
-    run('duel', { N: 2 }, 'scripted', 2, 200);
-    run('duel', { N: 1 }, 'greedy', 2, 200);
   }
-};
-
-if (!fs.existsSync('results.csv')) {
-  fs.writeFileSync('results.csv', 'experiment,lookahead,cost,dice,trading,opponents,players,games,wins,win_percent,low_95,high_95,ms_per_move\n');
+  fs.writeFileSync('results.csv', lines.join('\n') + '\n');
 }
-const chosen = process.argv[2] ? [process.argv[2]] : Object.keys(experiments);
-for (const name of chosen) {
-  experiments[name]();
+
+const first = Number(process.argv[2] || 0);
+const every = Number(process.argv[3] || 1);
+for (const target of ROUNDS) {
+  for (let i = first; i < SETUPS.length; i += every) {
+    const s = SETUPS[i];
+    const t = totals()[keyOf(s)] || { games: 0, wins: 0 };
+    if (t.games >= 40 && interval(t.wins, t.games).half <= CLOSE_ENOUGH) {
+      continue;
+    }
+    for (let g = t.games; g < target; g++) {
+      playGame(s, g);
+    }
+    writeResults();
+    console.log('round ' + target + ': ' + keyOf(s));
+  }
 }

@@ -1,6 +1,6 @@
 # Catan as Model Predictive Control
 
-ME C231A / EE C220B final project, Fall 2026. Ghasemfar, Brooks, Young, Sam, Varun.
+ME C231A / EE C220B final project, Fall 2026.
 
 A controller that plays Settlers of Catan. Each turn it looks a few rounds ahead, picks the plan with the lowest expected cost, plays it, and plans again next turn.
 
@@ -18,6 +18,7 @@ A controller that plays Settlers of Catan. Each turn it looks a few rounds ahead
 | `board.js`, `style.css` | Drawing and styling shared by both pages. |
 | `benchmark.js` | Plays hundreds of games and writes `results.csv`. |
 | `results.csv` | The numbers below. |
+| `plots.py`, `docs/results.pdf` | Plots of `results.csv`. |
 
 ## Running it
 
@@ -42,13 +43,16 @@ Standard board, 10 points to win, robber, Longest Road, bank and port trades, on
 
 ## Results
 
-Blue against three scripted players, 200 games per row, Blue taking every seat in turn. Chance is 25%. The full table is in `results.csv` (still being filled in).
+Blue (lookahead 1, points + position cost) against three scripted players unless noted. Chance is 25% with 4 players, 50% one-on-one. Blue takes every seat in turn. Numbers are still coming in; `results.csv` has the latest counts and 95% intervals, and `docs/results.pdf` plots them.
 
-| Cost | Lookahead | Blue wins |
+| Setup | Games | Blue wins |
 |---|---|---|
-| Points only | 1 | 31% |
-| Points + position | 0 | 66% |
-| Points + position | 1 | 67% |
-| + Longest Road | 1 | 71% |
+| Points-only cost | 100 | 36% |
+| Points + position cost | 100 | 72% |
+| Just win (ignore rivals) | 100 | 63% |
+| Trading off | 100 | 53% |
+| Lookahead 0 / 2 / 3 / 4 | 100 each | 65% / 60% / 65% / 63% |
+| vs 3 MPC opponents | 100 | 25% |
+| One-on-one vs scripted | 100 | 63% |
 
-So far: the cost function matters far more than how far ahead we look.
+So far: the cost function matters far more than how far ahead we look, and against opponents that use the same cost, Blue is no better than chance.

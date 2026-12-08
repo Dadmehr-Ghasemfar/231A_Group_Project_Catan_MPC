@@ -10,26 +10,26 @@ We treat Catan as a control problem. Every turn the controller looks a few round
 
 **Board (fixed, not state).** The hexes, numbers and ports are shuffled once and never change.
 
-**State** $x$: everything that does change.
+**State** $\hat{x}$: everything that does change. (Hats mark vectors.)
 
-$$x = (r_1,\dots,r_n,\; b_1,\dots,b_n,\; e_1,\dots,e_n,\; \rho)$$
+$$\hat{x} = (\hat{r}_1,\dots,\hat{r}_n,\; \hat{b}_1,\dots,\hat{b}_n,\; \hat{e}_1,\dots,\hat{e}_n,\; \rho)$$
 
-- $r_j \in \mathbb{R}^5$: player $j$'s cards (wood, brick, sheep, wheat, ore)
-- $b_j \in \{0,1,2\}^{54}$: nothing, a settlement or a city on each corner
-- $e_j \in \{0,1\}^{72}$: roads
+- $\hat{r}_j \in \mathbb{R}^5$: player $j$'s cards (wood, brick, sheep, wheat, ore)
+- $\hat{b}_j \in \{0,1,2\}^{54}$: nothing, a settlement or a city on each corner
+- $\hat{e}_j \in \{0,1\}^{72}$: roads
 - $\rho$: where the robber is
 
-Points come straight from the state: $\mathrm{VP}_j = \mathbf{1}^\top b_j + 2\cdot[\,j \text{ has Longest Road}\,]$.
+Points come straight from the state: $\mathrm{VP}_j = \mathbf{1}^\top \hat{b}_j + 2\cdot[\,j \text{ has Longest Road}\,]$.
 
-**Input** $u$: our whole turn. A list of bank trades and builds, or nothing ("save cards").
+**Input** $\hat{u}$: our whole turn. A list of bank trades and builds, or nothing ("save cards").
 
-**Disturbance** $w$: what we don't control. The dice (random, with known odds) and the other players' moves.
+**Disturbance** $\hat{w}$: what we don't control. The dice (random, with known odds) and the other players' moves.
 
-**Dynamics** $x_{k+1} = g(x_k, u_k, w_k)$: the rules of the game. For the cards,
+**Dynamics** $\hat{x}_{k+1} = g(\hat{x}_k, \hat{u}_k, \hat{w}_k)$: the rules of the game. For the cards,
 
-$$r_j^+ = r_j + \underbrace{P(w,\rho)\, b_j}_{\text{income from the roll}} - \underbrace{C\, n(u)}_{\text{what we spent}}$$
+$$\hat{r}_j^+ = \hat{r}_j + \underbrace{P(\hat{w},\rho)\, \hat{b}_j}_{\text{income from the roll}} - \underbrace{C\, n(\hat{u})}_{\text{what we spent}}$$
 
-where $n(u)$ counts the roads, settlements and cities built and $C$ holds their prices. Income is linear in our buildings, but the matrix $P$ depends on the roll and on the robber, so it changes every turn.
+where $n(\hat{u})$ counts the roads, settlements and cities built and $C$ holds their prices. Income is linear in our buildings, but the matrix $P$ depends on the roll and on the robber, so it changes every turn.
 
 **Constraints.** You can't spend cards you don't have, buildings can't be neighbours, roads must connect, and pieces are limited (15 roads, 5 settlements, 4 cities).
 
@@ -37,7 +37,7 @@ where $n(u)$ counts the roads, settlements and cities built and $C$ holds their 
 
 We minimize, like in class. Catan only rewards where you end up, so there is no stage cost. The cost is all at the end of the horizon:
 
-$$J = p(x_N) = \max_{j \ne i} V_j(x_N) \;-\; V_i(x_N)$$
+$$J = p(\hat{x}_N) = \max_{j \ne i} V_j(\hat{x}_N) \;-\; V_i(\hat{x}_N)$$
 
 In words: the best rival's value minus ours. Negative means we're ahead.
 
@@ -54,7 +54,7 @@ Why the extra terms? Looking a few rounds ahead rarely reaches 10 points. With p
 
 ## The problem we solve each turn
 
-$$\min_{u_0,\dots,u_{N-1}} \; \mathbb{E}_w\big[\,p(x_N)\,\big] \quad \text{s.t.} \quad x_{k+1} = g(x_k,u_k,w_k),\;\; u_k \in \mathcal{U}(x_k)$$
+$$\min_{\hat{u}_0,\dots,\hat{u}_{N-1}} \; \mathbb{E}_{\hat{w}}\big[\,p(\hat{x}_N)\,\big] \quad \text{s.t.} \quad \hat{x}_{k+1} = g(\hat{x}_k,\hat{u}_k,\hat{w}_k),\;\; \hat{u}_k \in \mathcal{U}(\hat{x}_k)$$
 
 One step $k$ is one round (everyone takes a turn). $N$ is the **Lookahead** setting.
 
@@ -77,3 +77,10 @@ A player may offer one card for one card. It only offers if that lowers its own 
 ## What's left out
 
 No development cards (so no Largest Army). Discards on a 7 are automatic.
+
+## Team contacts
+
+| Name | Email | GitHub |
+|---|---|---|
+| Dadmehr Ghasemfar | dadmehr_ghasemfar@berkeley.edu | [Dadmehr-Ghasemfar](https://github.com/Dadmehr-Ghasemfar) |
+| Miles Young | miles.e.a.young@gmail.com | [mileseayoung](https://github.com/mileseayoung) |
