@@ -48,7 +48,7 @@ Separately, Blue has to *predict* the opponents inside its lookahead. That model
 
 ## Results
 
-Blue (lookahead 1, points + position cost, expected-value dice roll, greedy model of the opponents) against three scripted players unless noted. Chance is 25% with 4 players, 50% one-on-one. Blue takes every seat in turn. The run is in rounds (40, 100, 200, 400 games per setup) and a setup stops once its 95% interval is within ±5 points. `results.csv` has the latest counts and intervals, and `docs/results.pdf` plots them.
+Run 2 settings: Blue (lookahead 1, points + position cost, expected-value dice roll, greedy model of the opponents) against three scripted players unless noted. Chance is 25% with 4 players, 50% one-on-one. Blue takes every seat in turn. The run is in rounds (40, 100, 200, 400 games per setup) and a setup stops once its 95% interval is within ±5 points. `results.csv` has the latest counts and intervals, and `docs/results.pdf` plots them.
 
 The first run (before trades were part of the plan, and with averaged dice rolls) is kept in `archive/run1_2026-12-08/`.
 
@@ -77,3 +77,14 @@ What this says:
 - The expected-value dice roll is as good as averaging 8 rolls and about 13 times faster.
 - How Blue predicts the opponents makes no clear difference.
 - Against opponents that use the same controller, and one-on-one, Blue is at chance.
+
+After run 2, we replayed one-on-one games on the same 400 boards to find out why one-on-one got worse than in run 1 (65.75% there):
+
+| One-on-one vs scripted, same 400 boards | Blue wins |
+|---|---|
+| Run-1 engine, averaged dice rolls | 65.75% |
+| Current engine, averaged dice rolls | 59% |
+| Current engine, averaged dice rolls, player trading off | 62.5% |
+| Current engine, expected-value dice roll (run 2) | 49.5% |
+
+Most of the drop is the dice: one-on-one, averaging 8 dice sequences beats the expected-value roll by about 10 points (with 4 players it makes no difference). So averaged dice rolls are the default again. The rest of the gap is a few points, within noise.

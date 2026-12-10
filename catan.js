@@ -962,7 +962,7 @@
 
   const INPUT_HORIZON = 2;
 
-  const DEFAULT_SETTINGS = { N: 1, cost: 'position', dice: 'expected', K: 8, M: 8, model: 'greedy', trading: true };
+  const DEFAULT_SETTINGS = { N: 1, cost: 'position', dice: 'sampled', K: 8, M: 8, model: 'greedy', trading: true };
 
   function solve(x, settings, seed) {
     const s = Object.assign({}, DEFAULT_SETTINGS, settings);

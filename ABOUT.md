@@ -64,7 +64,7 @@ How we actually solve it:
 
 - **Our inputs.** We keep the 8 most promising plans each turn and try them all for our first two turns. After that we just assume we play our best one-turn plan.
 - **Opponents.** How we predict them is a setting (Blue's *model* of the opponents): each plays its own best one-turn plan by the same cost (greedy, the default), plays by the scripted rules, or looks one round ahead itself (MPC, slow).
-- **Dice.** Two options. *Expected-value dice roll* (the default): every hex pays its average income each turn, with cards as decimals, so there is one forecast per plan. *Averaged dice rolls*: roll 8 random dice sequences, run every plan through the same 8, and average the cost.
+- **Dice.** We roll 8 random dice sequences, run every plan through the same 8, and average the cost (averaged dice rolls). The code can also use the expected-value dice roll (every hex pays its average each turn, cards as decimals). That is 10 times faster and just as good with 4 players, but about 10 points worse one-on-one, probably because it never rolls a 7, so the forecast never sees the robber or a discard.
 
 Then we play the first plan only, and do it all again next turn with the real dice.
 
