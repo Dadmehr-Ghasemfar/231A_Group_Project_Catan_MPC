@@ -51,3 +51,29 @@ Separately, Blue has to *predict* the opponents inside its lookahead. That model
 Blue (lookahead 1, points + position cost, expected-value dice roll, greedy model of the opponents) against three scripted players unless noted. Chance is 25% with 4 players, 50% one-on-one. Blue takes every seat in turn. The run is in rounds (40, 100, 200, 400 games per setup) and a setup stops once its 95% interval is within ±5 points. `results.csv` has the latest counts and intervals, and `docs/results.pdf` plots them.
 
 The first run (before trades were part of the plan, and with averaged dice rolls) is kept in `archive/run1_2026-12-08/`.
+
+Final numbers, 400 games per setup (200 for the max point gap, which was already within ±5):
+
+| Setup | Blue wins (95% interval) | ms per move |
+|---|---|---|
+| Lookahead 0 / 1 / 2 | 59.5% / 58% / 57% | 1.5 / 21 / 168 |
+| Lookahead 3 / 4 / 5 | 52.5% / 52% / 50% | 323 / 420 / 598 |
+| Max point gap cost | 11% (7–16) | 6 |
+| + Longest Road cost | 62% (57–67) | 20 |
+| Just win (ignore rivals) | 55% (50–60) | 20 |
+| Averaged dice rolls (8) | 57% (52–62) | 276 |
+| Player trading off | 46.5% (42–51) | 6 |
+| Blue's model of the opponents: scripted / greedy / MPC, vs 3 scripted | 56% / 58% / 55% | 9 / 21 / 460 |
+| Same three models, vs 3 greedy | 28% / 26% / 29.5% | |
+| Same three models, vs 3 MPC | 21.5% / 25% / 23% | |
+| One-on-one vs scripted, lookahead 1 / 2 | 49.5% / 46% | 4 / 15 |
+| One-on-one vs greedy | 47% (42–52) | 3.5 |
+
+What this says:
+
+- The cost matters most. The max point gap alone is far below chance; points + position and + Longest Road are the best.
+- Trades in the plan add about 12 points with 4 players.
+- Looking further ahead doesn't help and slowly hurts, at a large cost in time.
+- The expected-value dice roll is as good as averaging 8 rolls and about 13 times faster.
+- How Blue predicts the opponents makes no clear difference.
+- Against opponents that use the same controller, and one-on-one, Blue is at chance.
